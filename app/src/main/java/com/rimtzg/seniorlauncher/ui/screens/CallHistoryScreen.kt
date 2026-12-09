@@ -2,6 +2,7 @@ package com.rimtzg.seniorlauncher.ui.screens
 
 import android.provider.CallLog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import java.util.Locale
 @Composable
 fun CallHistoryScreen(
     entries: List<CallHistoryEntry>,
+    onEntryClick: (CallHistoryEntry) -> Unit,
     onCallEntry: (CallHistoryEntry) -> Unit,
     onBack: () -> Unit
 ) {
@@ -107,6 +109,7 @@ fun CallHistoryScreen(
                 items(entries, key = { it.id }) { entry ->
                     CallHistoryCard(
                         entry = entry,
+                        onHeaderClick = { onEntryClick(entry) },
                         onCall = { onCallEntry(entry) }
                     )
                 }
@@ -118,6 +121,7 @@ fun CallHistoryScreen(
 @Composable
 private fun CallHistoryCard(
     entry: CallHistoryEntry,
+    onHeaderClick: () -> Unit,
     onCall: () -> Unit
 ) {
     val (typeIcon, typeColor, typeLabel) = when (entry.type) {
@@ -155,6 +159,9 @@ private fun CallHistoryCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onHeaderClick() },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {

@@ -25,12 +25,14 @@ import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.BrightnessLow
 import androidx.compose.material.icons.filled.BrightnessMedium
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Sos
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Button
@@ -82,6 +84,8 @@ fun LauncherHomeScreen(
     onFavoritesClick: () -> Unit,
     onWhatsAppClick: () -> Unit,
     onCameraClick: () -> Unit,
+    onPhotosClick: () -> Unit,
+    onCalculatorClick: () -> Unit,
     onTorchClick: () -> Unit,
     onBluetoothClick: () -> Unit,
     onVolumeClick: () -> Unit,
@@ -182,10 +186,10 @@ fun LauncherHomeScreen(
                     modifier = Modifier.weight(1f)
                 )
                 LauncherGridButton(
-                    label = stringResource(R.string.btn_camera),
-                    icon = Icons.Filled.CameraAlt,
+                    label = stringResource(R.string.btn_photos),
+                    icon = Icons.Filled.PhotoLibrary,
                     backgroundColor = SeniorColors.CameraPurple,
-                    onClick = onCameraClick,
+                    onClick = onPhotosClick,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -197,15 +201,10 @@ fun LauncherHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LauncherGridButton(
-                    label = if (isTorchOn) {
-                        stringResource(R.string.btn_torch_on)
-                    } else {
-                        stringResource(R.string.btn_torch)
-                    },
-                    icon = if (isTorchOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
-                    backgroundColor = if (isTorchOn) SeniorColors.TorchActiveAmber else SeniorColors.TorchAmber,
-                    contentColor = if (isTorchOn) SeniorColors.PureBlack else SeniorColors.HighContrastWhite,
-                    onClick = onTorchClick,
+                    label = stringResource(R.string.btn_calculator),
+                    icon = Icons.Filled.Calculate,
+                    backgroundColor = SeniorColors.TorchAmber,
+                    onClick = onCalculatorClick,
                     modifier = Modifier.weight(1f)
                 )
                 SosHoldButton(

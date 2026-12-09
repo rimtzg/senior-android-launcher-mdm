@@ -97,7 +97,7 @@ class DeviceAdminReceiver : AndroidDeviceAdminReceiver() {
             }.toTypedArray()
 
             dpm.setLockTaskPackages(admin, allowedPackages)
-            dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_NONE)
+            dpm.setLockTaskFeatures(admin, DevicePolicyManager.LOCK_TASK_FEATURE_HOME)
             dpm.setStatusBarDisabled(admin, true)
         }
 

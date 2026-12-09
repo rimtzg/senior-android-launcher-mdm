@@ -23,8 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -61,8 +60,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun FavoriteContactsScreen(
     contacts: List<FavoriteContact>,
-    onCallContact: (FavoriteContact) -> Unit,
-    onWhatsAppContact: (FavoriteContact) -> Unit,
+    onContactClick: (FavoriteContact) -> Unit,
+    onAddContact: () -> Unit,
     onBack: () -> Unit
 ) {
     Column(
@@ -99,7 +98,9 @@ fun FavoriteContactsScreen(
 
         if (contacts.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -111,17 +112,43 @@ fun FavoriteContactsScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(contacts, key = { it.id }) { contact ->
                     FavoriteContactCard(
                         contact = contact,
-                        onCall = { onCallContact(contact) },
-                        onWhatsApp = { onWhatsAppContact(contact) }
+                        onClick = { onContactClick(contact) }
                     )
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Button(
+            onClick = onAddContact,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.CallGreen)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PersonAdd,
+                contentDescription = stringResource(R.string.btn_add_contact),
+                tint = SeniorColors.HighContrastWhite,
+                modifier = Modifier.size(30.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.btn_add_contact),
+                color = SeniorColors.HighContrastWhite,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     }
 }
@@ -129,93 +156,38 @@ fun FavoriteContactsScreen(
 @Composable
 private fun FavoriteContactCard(
     contact: FavoriteContact,
-    onCall: () -> Unit,
-    onWhatsApp: () -> Unit
+    onClick: () -> Unit
 ) {
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SeniorColors.CardDark)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ContactAvatar(name = contact.name, photoUri = contact.photoUri)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = contact.name,
-                        color = SeniorColors.HighContrastWhite,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = contact.phoneNumber,
-                        color = SeniorColors.HighContrastYellow,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onCall,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(58.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.CallGreen)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Call,
-                        contentDescription = stringResource(R.string.btn_call),
-                        tint = SeniorColors.HighContrastWhite,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.btn_call),
-                        color = SeniorColors.HighContrastWhite,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Button(
-                    onClick = onWhatsApp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(58.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.WhatsAppTeal)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Chat,
-                        contentDescription = stringResource(R.string.btn_whatsapp),
-                        tint = SeniorColors.HighContrastWhite,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.btn_whatsapp),
-                        color = SeniorColors.HighContrastWhite,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            ContactAvatar(name = contact.name, photoUri = contact.photoUri)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = contact.name,
+                    color = SeniorColors.HighContrastWhite,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = contact.phoneNumber,
+                    color = SeniorColors.HighContrastYellow,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
             }
         }
     }

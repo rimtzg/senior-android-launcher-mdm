@@ -9,9 +9,11 @@
     <string name="cd_wifi">Wi-Fi</string>
     <string name="btn_call">Llamar</string>
     <string name="btn_phone">Teléfono</string>
-    <string name="btn_favorites">Favoritos</string>
+    <string name="btn_favorites">Contactos</string>
     <string name="btn_whatsapp">WhatsApp</string>
     <string name="btn_camera">Cámara</string>
+    <string name="btn_photos">Fotos</string>
+    <string name="btn_calculator">Calculadora</string>
     <string name="btn_torch">Linterna</string>
     <string name="btn_torch_on">Luz ON</string>
     <string name="btn_sos">SOS</string>
@@ -23,7 +25,14 @@
     <string name="cd_backspace">Borrar</string>
     <string name="btn_dial_call">LLAMAR</string>
 
-    <string name="favorites_empty">No hay contactos favoritos.\nMarca familiares con estrella en Contactos.</string>
+    <string name="favorites_empty">No hay contactos.\nPulsa Agregar contacto abajo.</string>
+    <string name="btn_add_contact">AGREGAR CONTACTO</string>
+    <string name="add_contact_tap_photo">Toca para tomar foto</string>
+    <string name="add_contact_name_label">Nombre</string>
+    <string name="add_contact_phone_label">Teléfono</string>
+    <string name="btn_save_contact">GUARDAR CONTACTO</string>
+    <string name="btn_message">MENSAJE</string>
+    <string name="cd_edit_contact">Editar contacto</string>
 
     <string name="incall_unknown_banner">NÚMERO DESCONOCIDO — PRECAUCIÓN</string>
     <string name="incall_unknown_caller">Número desconocido</string>
@@ -56,15 +65,21 @@
     <string name="unknown_caller_default">Número desconocido</string>
 
     <string name="tts_dial_phone">Marcar teléfono</string>
-    <string name="tts_favorites">Contactos favoritos</string>
+    <string name="tts_favorites">Contactos</string>
+    <string name="tts_add_contact">Agregar contacto</string>
+    <string name="tts_edit_contact">Editar contacto</string>
+    <string name="tts_take_contact_photo">Tomar foto del contacto</string>
+    <string name="tts_contact_saved">Contacto guardado</string>
     <string name="tts_whatsapp">WhatsApp</string>
     <string name="tts_camera">Cámara</string>
+    <string name="tts_photos">Fotos</string>
     <string name="tts_torch_on">Linterna encendida</string>
     <string name="tts_torch_off">Linterna apagada</string>
     <string name="tts_torch_unavailable">Linterna no disponible</string>
     <string name="tts_sos_sending">Enviando alerta S O S</string>
     <string name="tts_calling_contact">Llamando a %1$s</string>
     <string name="tts_whatsapp_contact">Abriendo WhatsApp con %1$s</string>
+    <string name="tts_message_contact">Abriendo mensaje para %1$s</string>
     <string name="tts_calling">Llamando</string>
     <string name="tts_back">Volver</string>
     <string name="tts_low_battery">Atención, batería baja. Por favor conecta el cargador.</string>
@@ -74,6 +89,7 @@
     <string name="status_torch_error">No se pudo controlar la linterna.</string>
     <string name="status_whatsapp_missing">WhatsApp no está instalado en este dispositivo.</string>
     <string name="status_app_unavailable">Aplicación no disponible en este dispositivo.</string>
+    <string name="status_contact_save_error">No se pudo guardar el contacto.</string>
 
     <string name="sos_no_contacts">Configura al menos un contacto de emergencia en Modo Admin.</string>
     <string name="sos_fetching_gps">Obteniendo ubicación GPS…</string>
@@ -106,4 +122,17 @@
     <string name="call_type_outgoing">Saliente</string>
     <string name="call_type_missed">Perdida</string>
     <string name="tts_call_history">Historial de llamadas</string>
+
+    <string name="photos_empty">Aún no hay fotos en este dispositivo.</string>
+    <string name="btn_prev_photo">ANTERIOR</string>
+    <string name="btn_next_photo">SIGUIENTE</string>
+
+    <string name="tts_calculator">Calculadora</string>
+    <string name="tts_calc_clear">Borrar todo</string>
+    <string name="tts_calc_equals">Igual a %1$s</string>
+    <string name="tts_calc_plus">Más</string>
+    <string name="tts_calc_minus">Menos</string>
+    <string name="tts_calc_multiply">Por</string>
+    <string name="tts_calc_divide">Entre</string>
+    <string name="tts_calc_error">Error</string>
 </resources>

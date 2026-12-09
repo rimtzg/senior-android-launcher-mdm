@@ -9,9 +9,11 @@
     <string name="cd_wifi">Wi-Fi</string>
     <string name="btn_call">Call</string>
     <string name="btn_phone">Phone</string>
-    <string name="btn_favorites">Favorites</string>
+    <string name="btn_favorites">Contacts</string>
     <string name="btn_whatsapp">WhatsApp</string>
     <string name="btn_camera">Camera</string>
+    <string name="btn_photos">Photos</string>
+    <string name="btn_calculator">Calculator</string>
     <string name="btn_torch">Flashlight</string>
     <string name="btn_torch_on">Light ON</string>
     <string name="btn_sos">SOS</string>
@@ -23,7 +25,14 @@
     <string name="cd_backspace">Delete</string>
     <string name="btn_dial_call">CALL</string>
 
-    <string name="favorites_empty">No favorite contacts.\nStar family members in Contacts.</string>
+    <string name="favorites_empty">No contacts yet.\nTap Add Contact below.</string>
+    <string name="btn_add_contact">ADD CONTACT</string>
+    <string name="add_contact_tap_photo">Tap to take photo</string>
+    <string name="add_contact_name_label">Name</string>
+    <string name="add_contact_phone_label">Phone number</string>
+    <string name="btn_save_contact">SAVE CONTACT</string>
+    <string name="btn_message">MESSAGE</string>
+    <string name="cd_edit_contact">Edit contact</string>
 
     <string name="incall_unknown_banner">UNKNOWN NUMBER — CAUTION</string>
     <string name="incall_unknown_caller">Unknown number</string>
@@ -56,15 +65,21 @@
     <string name="unknown_caller_default">Unknown number</string>
 
     <string name="tts_dial_phone">Dial phone</string>
-    <string name="tts_favorites">Favorite contacts</string>
+    <string name="tts_favorites">Contacts</string>
+    <string name="tts_add_contact">Add contact</string>
+    <string name="tts_edit_contact">Edit contact</string>
+    <string name="tts_take_contact_photo">Take contact photo</string>
+    <string name="tts_contact_saved">Contact saved</string>
     <string name="tts_whatsapp">WhatsApp</string>
     <string name="tts_camera">Camera</string>
+    <string name="tts_photos">Photos</string>
     <string name="tts_torch_on">Flashlight on</string>
     <string name="tts_torch_off">Flashlight off</string>
     <string name="tts_torch_unavailable">Flashlight unavailable</string>
     <string name="tts_sos_sending">Sending S O S alert</string>
     <string name="tts_calling_contact">Calling %1$s</string>
     <string name="tts_whatsapp_contact">Opening WhatsApp with %1$s</string>
+    <string name="tts_message_contact">Opening message for %1$s</string>
     <string name="tts_calling">Calling</string>
     <string name="tts_back">Back</string>
     <string name="tts_low_battery">Warning, low battery. Please connect the charger.</string>
@@ -74,6 +89,7 @@
     <string name="status_torch_error">Could not toggle the flashlight.</string>
     <string name="status_whatsapp_missing">WhatsApp is not installed on this device.</string>
     <string name="status_app_unavailable">Application unavailable on this device.</string>
+    <string name="status_contact_save_error">Could not save contact.</string>
 
     <string name="sos_no_contacts">Set at least one emergency contact in Admin Mode.</string>
     <string name="sos_fetching_gps">Getting GPS location…</string>
@@ -106,4 +122,17 @@
     <string name="call_type_outgoing">Outgoing</string>
     <string name="call_type_missed">Missed</string>
     <string name="tts_call_history">Call history</string>
+
+    <string name="photos_empty">No photos on this device yet.</string>
+    <string name="btn_prev_photo">PREV</string>
+    <string name="btn_next_photo">NEXT</string>
+
+    <string name="tts_calculator">Calculator</string>
+    <string name="tts_calc_clear">Clear</string>
+    <string name="tts_calc_equals">Equals %1$s</string>
+    <string name="tts_calc_plus">Plus</string>
+    <string name="tts_calc_minus">Minus</string>
+    <string name="tts_calc_multiply">Times</string>
+    <string name="tts_calc_divide">Divided by</string>
+    <string name="tts_calc_error">Error</string>
 </resources>

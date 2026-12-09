@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -22,12 +23,16 @@ import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.telecom.Call
 import android.telephony.PhoneStateListener
 import android.telephony.SignalStrength
@@ -37,6 +42,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +55,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,10 +80,14 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rimtzg.seniorlauncher.ui.components.AdminPinDialog
+import com.rimtzg.seniorlauncher.ui.screens.AddContactScreen
+import com.rimtzg.seniorlauncher.ui.screens.CalculatorScreen
 import com.rimtzg.seniorlauncher.ui.screens.CallHistoryScreen
+import com.rimtzg.seniorlauncher.ui.screens.ContactDetailScreen
 import com.rimtzg.seniorlauncher.ui.screens.DialerScreen
 import com.rimtzg.seniorlauncher.ui.screens.FavoriteContactsScreen
 import com.rimtzg.seniorlauncher.ui.screens.LauncherHomeScreen
+import com.rimtzg.seniorlauncher.ui.screens.PhotosScreen
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import com.rimtzg.seniorlauncher.ui.theme.SeniorLauncherTheme
 import java.util.Locale
@@ -84,6 +95,10 @@ import java.util.Locale
 private enum class LauncherScreen {
     HOME,
     FAVORITES,
+    CONTACT_DETAIL,
+    ADD_CONTACT,
+    PHOTOS,
+    CALCULATOR,
     DIALER,
     CALL_HISTORY
 }
@@ -92,6 +107,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingTtsActions = mutableMapOf<String, () -> Unit>()
 
     private lateinit var prefs: SeniorPreferences
     private lateinit var ringerReceiver: RingerProtectionReceiver
@@ -111,6 +128,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var wifiCallback: ConnectivityManager.NetworkCallback? = null
     private var strictSpamBlocking by mutableStateOf(false)
     private var unknownCallerAlertNumber by mutableStateOf<String?>(null)
+    private var callingAnnouncementTarget by mutableStateOf<String?>(null)
     private var isTorchOn by mutableStateOf(false)
     private var isBluetoothOn by mutableStateOf(false)
     private var ringerMode by mutableIntStateOf(AudioManager.RINGER_MODE_NORMAL)
@@ -118,7 +136,19 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var currentScreen by mutableStateOf(LauncherScreen.HOME)
     private var dialerNumber by mutableStateOf("")
     private var favoriteContacts by mutableStateOf<List<FavoriteContact>>(emptyList())
+    private var selectedContact by mutableStateOf<FavoriteContact?>(null)
+    private var editingContact by mutableStateOf<FavoriteContact?>(null)
+    private var devicePhotos by mutableStateOf<List<DevicePhoto>>(emptyList())
     private var callHistory by mutableStateOf<List<CallHistoryEntry>>(emptyList())
+    private var pendingContactAvatar by mutableStateOf<Bitmap?>(null)
+
+    private val takeContactPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            pendingContactAvatar = bitmap
+        }
+    }
     private var showAdminDialog by mutableStateOf(false)
     private var statusMessage by mutableStateOf<String?>(null)
     private var lowBatteryVoiceAlerted = false
@@ -145,11 +175,21 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         onBackPressedDispatcher.addCallback(this) {
             when (currentScreen) {
                 LauncherScreen.CALL_HISTORY -> currentScreen = LauncherScreen.DIALER
+                LauncherScreen.ADD_CONTACT -> {
+                    currentScreen = if (editingContact != null) {
+                        editingContact = null
+                        LauncherScreen.CONTACT_DETAIL
+                    } else {
+                        LauncherScreen.FAVORITES
+                    }
+                }
+                LauncherScreen.CONTACT_DETAIL -> currentScreen = LauncherScreen.FAVORITES
                 LauncherScreen.DIALER -> {
                     dialerNumber = ""
                     currentScreen = LauncherScreen.HOME
                 }
-                LauncherScreen.FAVORITES -> currentScreen = LauncherScreen.HOME
+                LauncherScreen.FAVORITES, LauncherScreen.PHOTOS, LauncherScreen.CALCULATOR ->
+                    currentScreen = LauncherScreen.HOME
                 LauncherScreen.HOME -> Unit
             }
             // En la pantalla principal del launcher se ignora el botón Atrás
@@ -185,17 +225,111 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     LauncherScreen.FAVORITES -> {
                         FavoriteContactsScreen(
                             contacts = favoriteContacts,
-                            onCallContact = { contact ->
-                                announceAndVibrate(getString(R.string.tts_calling_contact, contact.name))
-                                callPhoneNumber(contact.phoneNumber)
+                            onContactClick = { contact ->
+                                announceAndVibrate(contact.name)
+                                selectedContact = contact
+                                currentScreen = LauncherScreen.CONTACT_DETAIL
                             },
-                            onWhatsAppContact = { contact ->
-                                announceAndVibrate(getString(R.string.tts_whatsapp_contact, contact.name))
-                                openWhatsAppChat(contact.phoneNumber)
+                            onAddContact = {
+                                editingContact = null
+                                pendingContactAvatar = null
+                                announceAndVibrate(getString(R.string.tts_add_contact))
+                                currentScreen = LauncherScreen.ADD_CONTACT
                             },
                             onBack = {
                                 announceAndVibrate(getString(R.string.tts_back))
                                 currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.CONTACT_DETAIL -> {
+                        val contact = selectedContact
+                        if (contact == null) {
+                            currentScreen = LauncherScreen.FAVORITES
+                        } else {
+                            ContactDetailScreen(
+                                contact = contact,
+                                onNameClick = {
+                                    announceAndVibrate(contact.name)
+                                },
+                                onCall = {
+                                    announceAndPlaceCall(contact.phoneNumber, contact.name)
+                                },
+                                onMessage = {
+                                    announceAndVibrate(getString(R.string.tts_message_contact, contact.name))
+                                    openMessageForContact(contact.phoneNumber)
+                                },
+                                onEdit = {
+                                    editingContact = contact
+                                    pendingContactAvatar = null
+                                    announceAndVibrate(getString(R.string.tts_edit_contact))
+                                    currentScreen = LauncherScreen.ADD_CONTACT
+                                },
+                                onBack = {
+                                    announceAndVibrate(getString(R.string.tts_back))
+                                    currentScreen = LauncherScreen.FAVORITES
+                                }
+                            )
+                        }
+                    }
+
+                    LauncherScreen.ADD_CONTACT -> {
+                        val targetToEdit = editingContact
+                        AddContactScreen(
+                            avatarBitmap = pendingContactAvatar,
+                            initialName = targetToEdit?.name.orEmpty(),
+                            initialPhone = targetToEdit?.phoneNumber.orEmpty(),
+                            initialPhotoUri = targetToEdit?.photoUri,
+                            onTakePhoto = {
+                                announceAndVibrate(getString(R.string.tts_take_contact_photo))
+                                runCatching { takeContactPhotoLauncher.launch(null) }
+                                    .onFailure { statusMessage = getString(R.string.status_app_unavailable) }
+                            },
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onSave = { name, phone ->
+                                val saved = if (targetToEdit != null) {
+                                    FavoriteContactsRepository.updateContact(
+                                        context = this,
+                                        contactId = targetToEdit.id,
+                                        name = name,
+                                        phoneNumber = phone,
+                                        newAvatarBitmap = pendingContactAvatar
+                                    )
+                                } else {
+                                    FavoriteContactsRepository.saveContact(
+                                        context = this,
+                                        name = name,
+                                        phoneNumber = phone,
+                                        avatarBitmap = pendingContactAvatar
+                                    )
+                                }
+                                if (saved) {
+                                    pendingContactAvatar = null
+                                    favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
+                                    announceAndVibrate(getString(R.string.tts_contact_saved))
+                                    if (targetToEdit != null) {
+                                        selectedContact = favoriteContacts.firstOrNull { it.id == targetToEdit.id }
+                                            ?: targetToEdit.copy(name = name, phoneNumber = phone)
+                                        editingContact = null
+                                        currentScreen = LauncherScreen.CONTACT_DETAIL
+                                    } else {
+                                        currentScreen = LauncherScreen.FAVORITES
+                                    }
+                                } else {
+                                    statusMessage = getString(R.string.status_contact_save_error)
+                                }
+                            },
+                            onBack = {
+                                announceAndVibrate(getString(R.string.tts_back))
+                                if (targetToEdit != null) {
+                                    editingContact = null
+                                    currentScreen = LauncherScreen.CONTACT_DETAIL
+                                } else {
+                                    currentScreen = LauncherScreen.FAVORITES
+                                }
                             }
                         )
                     }
@@ -208,8 +342,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 announceAndVibrate(digit, durationMs = 40L)
                             },
                             onCallNumber = { number ->
-                                announceAndVibrate(getString(R.string.tts_calling))
-                                callPhoneNumber(number)
+                                announceAndPlaceCall(number)
                             },
                             onOpenCallHistory = {
                                 announceAndVibrate(getString(R.string.tts_call_history))
@@ -227,14 +360,43 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     LauncherScreen.CALL_HISTORY -> {
                         CallHistoryScreen(
                             entries = callHistory,
+                            onEntryClick = { entry ->
+                                val target = entry.cachedName?.takeIf { it.isNotBlank() }
+                                    ?: resolveContactName(entry.number)
+                                    ?: formatNumberForTts(entry.number)
+                                announceAndVibrate(target)
+                            },
                             onCallEntry = { entry ->
-                                val spokenTarget = entry.cachedName ?: entry.number
-                                announceAndVibrate(getString(R.string.tts_calling_contact, spokenTarget))
-                                callPhoneNumber(entry.number)
+                                announceAndPlaceCall(entry.number, entry.cachedName)
                             },
                             onBack = {
                                 announceAndVibrate(getString(R.string.tts_back))
                                 currentScreen = LauncherScreen.DIALER
+                            }
+                        )
+                    }
+
+                    LauncherScreen.PHOTOS -> {
+                        PhotosScreen(
+                            photos = devicePhotos,
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onBack = {
+                                announceAndVibrate(getString(R.string.tts_back))
+                                currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.CALCULATOR -> {
+                        CalculatorScreen(
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onBack = {
+                                announceAndVibrate(getString(R.string.tts_back))
+                                currentScreen = LauncherScreen.HOME
                             }
                         )
                     }
@@ -267,6 +429,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             onCameraClick = {
                                 announceAndVibrate(getString(R.string.tts_camera))
                                 launchSafely(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                            },
+                            onPhotosClick = {
+                                announceAndVibrate(getString(R.string.tts_photos))
+                                devicePhotos = DevicePhotosRepository.loadPhotos(this)
+                                currentScreen = LauncherScreen.PHOTOS
+                            },
+                            onCalculatorClick = {
+                                announceAndVibrate(getString(R.string.tts_calculator))
+                                currentScreen = LauncherScreen.CALCULATOR
                             },
                             onTorchClick = {
                                 toggleTorch()
@@ -341,6 +512,44 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     )
                 }
 
+                callingAnnouncementTarget?.let { target ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(SeniorColors.PureBlack)
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Call,
+                                contentDescription = stringResource(R.string.tts_calling),
+                                tint = SeniorColors.CallGreen,
+                                modifier = Modifier.size(72.dp)
+                            )
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = stringResource(R.string.tts_calling),
+                                color = SeniorColors.HighContrastWhite,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = target,
+                                color = SeniorColors.HighContrastYellow,
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
                 unknownCallerAlertNumber?.let { caller ->
                     Box(
                         modifier = Modifier
@@ -404,6 +613,14 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            dialerNumber = ""
+            editingContact = null
+            pendingContactAvatar = null
+            showAdminDialog = false
+            currentScreen = LauncherScreen.HOME
+            return
+        }
         handleDialIntent(intent)
     }
 
@@ -424,6 +641,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onResume()
         if (CallManager.activeCallState.value == null) {
             unknownCallerAlertNumber = null
+            if (pendingTtsActions.isEmpty()) {
+                callingAnnouncementTarget = null
+            }
         }
         if (!adminBypassLockTask) {
             setStatusBarVisibility(true)
@@ -446,12 +666,33 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         runCatching { unregisterReceiver(bluetoothReceiver) }
         unregisterSignalListener()
         unregisterWifiListener()
+        mainHandler.removeCallbacksAndMessages(null)
+        pendingTtsActions.clear()
         tts?.stop()
         tts?.shutdown()
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+
+                override fun onDone(utteranceId: String?) {
+                    utteranceId ?: return
+                    mainHandler.post {
+                        pendingTtsActions.remove(utteranceId)?.invoke()
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    utteranceId ?: return
+                    mainHandler.post {
+                        pendingTtsActions.remove(utteranceId)?.invoke()
+                    }
+                }
+            })
+
             val result = tts?.setLanguage(Locale.getDefault())
             if (result == TextToSpeech.LANG_MISSING_DATA ||
                 result == TextToSpeech.LANG_NOT_SUPPORTED
@@ -701,6 +942,88 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun speakThenRun(text: String, onDone: () -> Unit) {
+        vibrateMs(60L)
+        if (!ttsReady || tts == null) {
+            onDone()
+            return
+        }
+
+        val utteranceId = "senior_call_${System.currentTimeMillis()}"
+        var executed = false
+        val runOnce = {
+            if (!executed) {
+                executed = true
+                pendingTtsActions.remove(utteranceId)
+                onDone()
+            }
+        }
+        pendingTtsActions[utteranceId] = runOnce
+        mainHandler.postDelayed({ runOnce() }, 5000L)
+
+        val speakResult = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (speakResult != TextToSpeech.SUCCESS) {
+            runOnce()
+        }
+    }
+
+    private fun announceAndPlaceCall(phoneNumber: String, knownName: String? = null) {
+        val targetName = knownName?.takeIf { it.isNotBlank() } ?: resolveContactName(phoneNumber)
+        val spokenTarget = targetName ?: formatNumberForTts(phoneNumber)
+        val announcement = getString(R.string.tts_calling_contact, spokenTarget)
+        callingAnnouncementTarget = targetName ?: formatDisplayPhone(phoneNumber)
+        speakThenRun(announcement) {
+            callingAnnouncementTarget = null
+            callPhoneNumber(phoneNumber)
+        }
+    }
+
+    private fun formatDisplayPhone(raw: String): String {
+        val digits = raw.filter { it.isDigit() }
+        if (digits.isEmpty() || raw.any { it == '*' || it == '#' }) return raw
+        return buildString {
+            digits.forEachIndexed { index, c ->
+                if (index == 3 || index == 6 || index == 10) {
+                    append(' ')
+                }
+                append(c)
+            }
+        }
+    }
+
+    private fun resolveContactName(phoneNumber: String): String? {
+        if (phoneNumber.isBlank()) return null
+        if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.READ_CONTACTS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
+
+        val lookupUri = Uri.withAppendedPath(
+            ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+            Uri.encode(phoneNumber)
+        )
+        return runCatching {
+            contentResolver.query(
+                lookupUri,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+            }
+        }.getOrNull()
+    }
+
+    private fun formatNumberForTts(phoneNumber: String): String {
+        val chars = phoneNumber.filter { it.isDigit() || it == '*' || it == '#' }
+        if (chars.isEmpty()) return phoneNumber
+        return chars.toCharArray().joinToString(" ")
+    }
+
     private fun vibrateMs(durationMs: Long) {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
@@ -821,6 +1144,19 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             startActivity(launchIntent)
         } else {
             statusMessage = getString(R.string.status_whatsapp_missing)
+        }
+    }
+
+    private fun openMessageForContact(phoneNumber: String) {
+        val cleanDigits = phoneNumber.filter { it.isDigit() }
+        val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$cleanDigits")).apply {
+            setPackage("com.whatsapp")
+        }
+        if (waIntent.resolveActivity(packageManager) != null) {
+            startActivity(waIntent)
+        } else {
+            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$phoneNumber"))
+            launchSafely(smsIntent)
         }
     }
 

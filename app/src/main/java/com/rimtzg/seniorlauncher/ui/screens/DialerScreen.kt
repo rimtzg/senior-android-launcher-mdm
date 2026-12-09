@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -90,7 +91,7 @@ fun DialerScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(88.dp)
+                .height(96.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(SeniorColors.CardDark)
                 .padding(horizontal = 12.dp),
@@ -100,7 +101,7 @@ fun DialerScreen(
             Text(
                 text = phoneNumber.ifEmpty { "Escribe número..." },
                 color = if (phoneNumber.isEmpty()) Color.Gray else SeniorColors.HighContrastYellow,
-                fontSize = if (phoneNumber.isEmpty()) 22.sp else 38.sp,
+                fontSize = if (phoneNumber.isEmpty()) 24.sp else 46.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -160,13 +161,14 @@ fun DialerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
+                            contentPadding = PaddingValues(0.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF232323))
                         ) {
                             Text(
                                 text = digit,
                                 color = SeniorColors.HighContrastWhite,
-                                fontSize = 28.sp,
+                                fontSize = 42.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center
                             )

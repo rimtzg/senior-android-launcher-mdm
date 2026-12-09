@@ -90,7 +90,7 @@ fun DialerScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .height(88.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(SeniorColors.CardDark)
                 .padding(horizontal = 12.dp),
@@ -100,7 +100,7 @@ fun DialerScreen(
             Text(
                 text = phoneNumber.ifEmpty { "Escribe número..." },
                 color = if (phoneNumber.isEmpty()) Color.Gray else SeniorColors.HighContrastYellow,
-                fontSize = if (phoneNumber.isEmpty()) 20.sp else 30.sp,
+                fontSize = if (phoneNumber.isEmpty()) 22.sp else 38.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -109,7 +109,7 @@ fun DialerScreen(
 
             Box(
                 modifier = Modifier
-                    .size(width = 68.dp, height = 52.dp)
+                    .size(width = 72.dp, height = 60.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF2B2B2B))
                     .pointerInput(phoneNumber) {
@@ -130,7 +130,7 @@ fun DialerScreen(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
                     contentDescription = "Borrar",
                     tint = SeniorColors.HighContrastWhite,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(32.dp)
                 )
             }
         }
@@ -185,7 +185,7 @@ fun DialerScreen(
             enabled = phoneNumber.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(66.dp),
+                .height(96.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = SeniorColors.CallGreen,
@@ -196,13 +196,13 @@ fun DialerScreen(
                 imageVector = Icons.Filled.Call,
                 contentDescription = "Llamar",
                 tint = SeniorColors.HighContrastWhite,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(42.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = "LLAMAR",
                 color = SeniorColors.HighContrastWhite,
-                fontSize = 24.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold
             )
         }

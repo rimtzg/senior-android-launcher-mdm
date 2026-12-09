@@ -105,6 +105,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         handleDialIntent(intent)
 
         onBackPressedDispatcher.addCallback(this) {
+            if (currentScreen == LauncherScreen.DIALER) {
+                dialerNumber = ""
+            }
             if (currentScreen != LauncherScreen.HOME) {
                 currentScreen = LauncherScreen.HOME
             }
@@ -132,6 +135,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             },
                             onBack = {
                                 announceAndVibrate("Volver")
+                                dialerNumber = ""
                                 currentScreen = LauncherScreen.HOME
                             }
                         )
@@ -150,6 +154,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             },
                             onBack = {
                                 announceAndVibrate("Volver")
+                                dialerNumber = ""
                                 currentScreen = LauncherScreen.HOME
                             }
                         )

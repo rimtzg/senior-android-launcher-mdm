@@ -21,6 +21,10 @@ class RingerProtectionReceiver : BroadcastReceiver() {
             return
         }
 
+        if (SeniorPreferences(context).desiredRingerMode != AudioManager.RINGER_MODE_NORMAL) {
+            return
+        }
+
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val maxRingVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_RING)
         if (maxRingVolume <= 0) return

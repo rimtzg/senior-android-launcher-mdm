@@ -81,7 +81,7 @@ class InCallActivity : ComponentActivity() {
                     if (callState == null) {
                         finish()
                     } else if (callState?.callState == Call.STATE_DISCONNECTED) {
-                        delay(1000L)
+                        delay(300L)
                         finish()
                     }
                 }

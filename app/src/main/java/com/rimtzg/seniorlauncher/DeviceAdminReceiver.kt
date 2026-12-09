@@ -107,6 +107,20 @@ class DeviceAdminReceiver : AndroidDeviceAdminReceiver() {
             dpm.setStatusBarDisabled(getComponentName(context), hidden)
         }
 
+        fun setScreenBrightness(context: Context, level255: Int) {
+            val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            if (!dpm.isDeviceOwnerApp(context.packageName)) return
+            val admin = getComponentName(context)
+            runCatching {
+                dpm.setSystemSetting(admin, Settings.System.SCREEN_BRIGHTNESS_MODE, "0")
+                dpm.setSystemSetting(
+                    admin,
+                    Settings.System.SCREEN_BRIGHTNESS,
+                    level255.coerceIn(0, 255).toString()
+                )
+            }
+        }
+
         /**
          * Suspende o reactiva aplicaciones no autorizadas para evitar que se abran desde
          * notificaciones o enlaces externos.

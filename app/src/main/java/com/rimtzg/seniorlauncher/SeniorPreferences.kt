@@ -2,6 +2,7 @@ package com.rimtzg.seniorlauncher
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.media.AudioManager
 
 /**
  * Persistencia local para configuración del Launcher y puerta trasera de administración.
@@ -30,6 +31,10 @@ class SeniorPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_STRICT_SPAM_BLOCKING, false)
         set(value) = prefs.edit().putBoolean(KEY_STRICT_SPAM_BLOCKING, value).apply()
 
+    var desiredRingerMode: Int
+        get() = prefs.getInt(KEY_DESIRED_RINGER_MODE, AudioManager.RINGER_MODE_NORMAL)
+        set(value) = prefs.edit().putInt(KEY_DESIRED_RINGER_MODE, value).apply()
+
     var lowBatterySmsSentThisCycle: Boolean
         get() = prefs.getBoolean(KEY_LOW_BATTERY_SMS_SENT, false)
         set(value) = prefs.edit().putBoolean(KEY_LOW_BATTERY_SMS_SENT, value).apply()
@@ -49,6 +54,7 @@ class SeniorPreferences(context: Context) {
         private const val KEY_EMERGENCY_CONTACTS = "emergency_contacts"
         private const val KEY_USE_24H_CLOCK = "use_24h_clock"
         private const val KEY_STRICT_SPAM_BLOCKING = "strict_spam_blocking"
+        private const val KEY_DESIRED_RINGER_MODE = "desired_ringer_mode"
         private const val KEY_LOW_BATTERY_SMS_SENT = "low_battery_sms_sent"
         const val DEFAULT_PIN = "1234"
     }

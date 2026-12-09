@@ -2,6 +2,8 @@ package com.rimtzg.seniorlauncher
 
 import android.Manifest
 import android.app.admin.DevicePolicyManager
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -26,6 +28,7 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import android.telecom.Call
 import android.telephony.PhoneStateListener
 import android.telephony.SignalStrength
 import android.telephony.TelephonyCallback
@@ -51,9 +54,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +73,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rimtzg.seniorlauncher.ui.components.AdminPinDialog
+import com.rimtzg.seniorlauncher.ui.screens.CallHistoryScreen
 import com.rimtzg.seniorlauncher.ui.screens.DialerScreen
 import com.rimtzg.seniorlauncher.ui.screens.FavoriteContactsScreen
 import com.rimtzg.seniorlauncher.ui.screens.LauncherHomeScreen
@@ -77,7 +84,8 @@ import java.util.Locale
 private enum class LauncherScreen {
     HOME,
     FAVORITES,
-    DIALER
+    DIALER,
+    CALL_HISTORY
 }
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
@@ -89,6 +97,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private lateinit var ringerReceiver: RingerProtectionReceiver
     private lateinit var batteryReceiver: BroadcastReceiver
     private lateinit var unknownCallerReceiver: BroadcastReceiver
+    private lateinit var bluetoothReceiver: BroadcastReceiver
 
     private var batteryPercent by mutableIntStateOf(100)
     private var isCharging by mutableStateOf(false)
@@ -103,9 +112,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var strictSpamBlocking by mutableStateOf(false)
     private var unknownCallerAlertNumber by mutableStateOf<String?>(null)
     private var isTorchOn by mutableStateOf(false)
+    private var isBluetoothOn by mutableStateOf(false)
+    private var ringerMode by mutableIntStateOf(AudioManager.RINGER_MODE_NORMAL)
+    private var brightnessPercent by mutableIntStateOf(50)
     private var currentScreen by mutableStateOf(LauncherScreen.HOME)
     private var dialerNumber by mutableStateOf("")
     private var favoriteContacts by mutableStateOf<List<FavoriteContact>>(emptyList())
+    private var callHistory by mutableStateOf<List<CallHistoryEntry>>(emptyList())
     private var showAdminDialog by mutableStateOf(false)
     private var statusMessage by mutableStateOf<String?>(null)
     private var lowBatteryVoiceAlerted = false
@@ -117,6 +130,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         prefs = SeniorPreferences(this)
         use24HourClock = prefs.use24HourClock
         strictSpamBlocking = prefs.strictSpamBlocking
+        ringerMode = prefs.desiredRingerMode
+        isBluetoothOn = runCatching {
+            val bm = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+            bm.adapter?.isEnabled == true
+        }.getOrDefault(false)
 
         tts = TextToSpeech(this, this)
         registerSystemReceivers()
@@ -125,11 +143,14 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         handleDialIntent(intent)
 
         onBackPressedDispatcher.addCallback(this) {
-            if (currentScreen == LauncherScreen.DIALER) {
-                dialerNumber = ""
-            }
-            if (currentScreen != LauncherScreen.HOME) {
-                currentScreen = LauncherScreen.HOME
+            when (currentScreen) {
+                LauncherScreen.CALL_HISTORY -> currentScreen = LauncherScreen.DIALER
+                LauncherScreen.DIALER -> {
+                    dialerNumber = ""
+                    currentScreen = LauncherScreen.HOME
+                }
+                LauncherScreen.FAVORITES -> currentScreen = LauncherScreen.HOME
+                LauncherScreen.HOME -> Unit
             }
             // En la pantalla principal del launcher se ignora el botón Atrás
         }
@@ -141,6 +162,25 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         setContent {
             SeniorLauncherTheme {
+                val activeCallState by CallManager.activeCallState.collectAsState()
+                var hadActiveCall by remember { mutableStateOf(false) }
+
+                LaunchedEffect(activeCallState) {
+                    if (activeCallState != null) {
+                        hadActiveCall = true
+                        if (activeCallState?.callState == Call.STATE_DISCONNECTED) {
+                            unknownCallerAlertNumber = null
+                            dialerNumber = ""
+                            currentScreen = LauncherScreen.HOME
+                        }
+                    } else if (hadActiveCall) {
+                        hadActiveCall = false
+                        unknownCallerAlertNumber = null
+                        dialerNumber = ""
+                        currentScreen = LauncherScreen.HOME
+                    }
+                }
+
                 when (currentScreen) {
                     LauncherScreen.FAVORITES -> {
                         FavoriteContactsScreen(
@@ -171,10 +211,30 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 announceAndVibrate(getString(R.string.tts_calling))
                                 callPhoneNumber(number)
                             },
+                            onOpenCallHistory = {
+                                announceAndVibrate(getString(R.string.tts_call_history))
+                                callHistory = CallHistoryRepository.loadRecentCalls(this)
+                                currentScreen = LauncherScreen.CALL_HISTORY
+                            },
                             onBack = {
                                 announceAndVibrate(getString(R.string.tts_back))
                                 dialerNumber = ""
                                 currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.CALL_HISTORY -> {
+                        CallHistoryScreen(
+                            entries = callHistory,
+                            onCallEntry = { entry ->
+                                val spokenTarget = entry.cachedName ?: entry.number
+                                announceAndVibrate(getString(R.string.tts_calling_contact, spokenTarget))
+                                callPhoneNumber(entry.number)
+                            },
+                            onBack = {
+                                announceAndVibrate(getString(R.string.tts_back))
+                                currentScreen = LauncherScreen.DIALER
                             }
                         )
                     }
@@ -187,6 +247,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             wifiLevel = wifiLevel,
                             use24HourClock = use24HourClock,
                             isTorchOn = isTorchOn,
+                            isBluetoothOn = isBluetoothOn,
+                            ringerMode = ringerMode,
+                            brightnessPercent = brightnessPercent,
                             statusMessage = statusMessage,
                             onCallClick = {
                                 announceAndVibrate(getString(R.string.tts_dial_phone))
@@ -208,6 +271,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             onTorchClick = {
                                 toggleTorch()
                             },
+                            onBluetoothClick = {
+                                toggleBluetooth()
+                            },
+                            onVolumeClick = {
+                                cycleVolumeMode()
+                            },
+                            onBrightnessClick = {
+                                cycleBrightness()
+                            },
                             onSosHoldTick = { progress ->
                                 vibrateMs((30 + (progress * 70)).toLong())
                             },
@@ -216,6 +288,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 SosManager.triggerSos(this) { status ->
                                     statusMessage = status
                                 }
+                            },
+                            onClockClick = { spokenTime ->
+                                announceAndVibrate(spokenTime)
+                            },
+                            onDateClick = { date ->
+                                announceAndVibrate(getString(R.string.tts_current_date, date))
                             },
                             onAdminTrigger = {
                                 vibrateMs(120L)
@@ -344,6 +422,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onResume() {
         super.onResume()
+        if (CallManager.activeCallState.value == null) {
+            unknownCallerAlertNumber = null
+        }
         if (!adminBypassLockTask) {
             setStatusBarVisibility(true)
             ensureLockTaskIfPermitted()
@@ -362,6 +443,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         runCatching { unregisterReceiver(ringerReceiver) }
         runCatching { unregisterReceiver(batteryReceiver) }
         runCatching { unregisterReceiver(unknownCallerReceiver) }
+        runCatching { unregisterReceiver(bluetoothReceiver) }
         unregisterSignalListener()
         unregisterWifiListener()
         tts?.stop()
@@ -445,6 +527,24 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             unknownCallerReceiver,
             IntentFilter(SpamCallScreeningService.ACTION_UNKNOWN_CALLER_ALERT),
             ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+
+        bluetoothReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+                val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                if (state == BluetoothAdapter.STATE_ON) {
+                    isBluetoothOn = true
+                } else if (state == BluetoothAdapter.STATE_OFF) {
+                    isBluetoothOn = false
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            this,
+            bluetoothReceiver,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED
         )
     }
 
@@ -638,6 +738,81 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             Log.e(TAG, "Error controlando linterna", it)
             statusMessage = getString(R.string.status_torch_error)
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun toggleBluetooth() {
+        val bm = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+        val adapter = bm.adapter
+        if (adapter == null) {
+            statusMessage = getString(R.string.status_app_unavailable)
+            return
+        }
+
+        val targetEnable = !adapter.isEnabled
+        val toggled = runCatching {
+            if (targetEnable) adapter.enable() else adapter.disable()
+        }.getOrDefault(false)
+
+        if (toggled) {
+            isBluetoothOn = targetEnable
+            announceAndVibrate(
+                getString(if (targetEnable) R.string.tts_bluetooth_on else R.string.tts_bluetooth_off)
+            )
+        } else {
+            val fallbackIntent = if (targetEnable) {
+                Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+            } else {
+                Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            }
+            launchSafely(fallbackIntent)
+        }
+    }
+
+    private fun cycleVolumeMode() {
+        val nextMode = when (ringerMode) {
+            AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
+            AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
+            else -> AudioManager.RINGER_MODE_NORMAL
+        }
+        prefs.desiredRingerMode = nextMode
+        ringerMode = nextMode
+
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        runCatching {
+            audioManager.ringerMode = nextMode
+        }.onFailure {
+            if (nextMode == AudioManager.RINGER_MODE_SILENT) {
+                runCatching { audioManager.setStreamVolume(AudioManager.STREAM_RING, 0, 0) }
+            }
+        }
+        if (nextMode == AudioManager.RINGER_MODE_NORMAL) {
+            runCatching {
+                val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_RING)
+                audioManager.setStreamVolume(AudioManager.STREAM_RING, maxVol, 0)
+            }
+        }
+
+        val ttsRes = when (nextMode) {
+            AudioManager.RINGER_MODE_VIBRATE -> R.string.tts_vol_vibrate
+            AudioManager.RINGER_MODE_SILENT -> R.string.tts_vol_silent
+            else -> R.string.tts_vol_normal
+        }
+        announceAndVibrate(getString(ttsRes))
+    }
+
+    private fun cycleBrightness() {
+        val nextPercent = when (brightnessPercent) {
+            25 -> 50
+            50 -> 75
+            else -> 25
+        }
+        brightnessPercent = nextPercent
+        DeviceAdminReceiver.setScreenBrightness(this, (nextPercent * 255) / 100)
+        val lp = window.attributes
+        lp.screenBrightness = nextPercent / 100f
+        window.attributes = lp
+        announceAndVibrate(getString(R.string.tts_brightness, nextPercent))
     }
 
     private fun openWhatsApp() {

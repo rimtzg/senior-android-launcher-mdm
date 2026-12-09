@@ -8,6 +8,7 @@
     <string name="cd_signal">Señal</string>
     <string name="cd_wifi">Wi-Fi</string>
     <string name="btn_call">Llamar</string>
+    <string name="btn_phone">Teléfono</string>
     <string name="btn_favorites">Favoritos</string>
     <string name="btn_whatsapp">WhatsApp</string>
     <string name="btn_camera">Cámara</string>
@@ -80,4 +81,29 @@
     <string name="sos_sms_no_location">ALERTA SOS: Necesito ayuda. Ubicacion GPS no disponible en este momento.</string>
     <string name="sos_calling_primary">SMS SOS enviado. Llamando al contacto principal…</string>
     <string name="low_battery_sms">AVISO BATERIA BAJA (%1$d%%): El telefono esta por apagarse. Por favor recuerda conectarlo al cargador.</string>
+
+    <string name="quick_torch_on">ON</string>
+    <string name="quick_torch_off">OFF</string>
+    <string name="quick_camera">Cám</string>
+    <string name="quick_bluetooth">Bluetooth</string>
+    <string name="quick_vol_normal">Sonido</string>
+    <string name="quick_vol_vibrate">Vibrar</string>
+    <string name="quick_vol_silent">Silencio</string>
+    <string name="quick_brightness_fmt">%1$d%%</string>
+
+    <string name="tts_bluetooth_on">Bluetooth activado</string>
+    <string name="tts_bluetooth_off">Bluetooth desactivado</string>
+    <string name="tts_vol_normal">Sonido activado</string>
+    <string name="tts_vol_vibrate">Modo vibrar</string>
+    <string name="tts_vol_silent">Modo silencio</string>
+    <string name="tts_brightness">Brillo al %1$d por ciento</string>
+    <string name="tts_current_time">Son las %1$s</string>
+    <string name="tts_current_date">Hoy es %1$s</string>
+
+    <string name="cd_call_history">Historial de llamadas</string>
+    <string name="call_history_empty">No hay llamadas recientes.</string>
+    <string name="call_type_incoming">Entrante</string>
+    <string name="call_type_outgoing">Saliente</string>
+    <string name="call_type_missed">Perdida</string>
+    <string name="tts_call_history">Historial de llamadas</string>
 </resources>

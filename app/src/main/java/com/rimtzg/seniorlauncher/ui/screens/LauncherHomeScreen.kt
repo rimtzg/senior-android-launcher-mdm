@@ -1,10 +1,12 @@
 package com.rimtzg.seniorlauncher.ui.screens
 
+import android.media.AudioManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,6 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BluetoothDisabled
+import androidx.compose.material.icons.filled.BrightnessHigh
+import androidx.compose.material.icons.filled.BrightnessLow
+import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Chat
@@ -23,6 +32,7 @@ import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Sos
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -64,14 +74,22 @@ fun LauncherHomeScreen(
     wifiLevel: Int,
     use24HourClock: Boolean,
     isTorchOn: Boolean,
+    isBluetoothOn: Boolean,
+    ringerMode: Int,
+    brightnessPercent: Int,
     statusMessage: String?,
     onCallClick: () -> Unit,
     onFavoritesClick: () -> Unit,
     onWhatsAppClick: () -> Unit,
     onCameraClick: () -> Unit,
     onTorchClick: () -> Unit,
+    onBluetoothClick: () -> Unit,
+    onVolumeClick: () -> Unit,
+    onBrightnessClick: () -> Unit,
     onSosHoldTick: (Float) -> Unit,
     onSosTriggered: () -> Unit,
+    onClockClick: (String) -> Unit,
+    onDateClick: (String) -> Unit,
     onAdminTrigger: () -> Unit
 ) {
     Column(
@@ -87,6 +105,8 @@ fun LauncherHomeScreen(
             signalLevel = signalLevel,
             wifiLevel = wifiLevel,
             use24HourClock = use24HourClock,
+            onClockClick = onClockClick,
+            onDateClick = onDateClick,
             onAdminTrigger = onAdminTrigger,
             modifier = Modifier.fillMaxWidth()
         )
@@ -105,6 +125,19 @@ fun LauncherHomeScreen(
             )
         }
 
+        // Fila de 5 controles rápidos sobre las 6 apps
+        QuickControlsBar(
+            isTorchOn = isTorchOn,
+            isBluetoothOn = isBluetoothOn,
+            ringerMode = ringerMode,
+            brightnessPercent = brightnessPercent,
+            onTorchClick = onTorchClick,
+            onCameraClick = onCameraClick,
+            onBluetoothClick = onBluetoothClick,
+            onVolumeClick = onVolumeClick,
+            onBrightnessClick = onBrightnessClick
+        )
+
         // Cuadrícula 2 columnas x 3 filas
         Column(
             modifier = Modifier
@@ -120,7 +153,7 @@ fun LauncherHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LauncherGridButton(
-                    label = stringResource(R.string.btn_call),
+                    label = stringResource(R.string.btn_phone),
                     icon = Icons.Filled.Call,
                     backgroundColor = SeniorColors.CallGreen,
                     onClick = onCallClick,
@@ -182,6 +215,121 @@ fun LauncherHomeScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun QuickControlsBar(
+    isTorchOn: Boolean,
+    isBluetoothOn: Boolean,
+    ringerMode: Int,
+    brightnessPercent: Int,
+    onTorchClick: () -> Unit,
+    onCameraClick: () -> Unit,
+    onBluetoothClick: () -> Unit,
+    onVolumeClick: () -> Unit,
+    onBrightnessClick: () -> Unit
+) {
+    val volumeIcon = when (ringerMode) {
+        AudioManager.RINGER_MODE_VIBRATE -> Icons.Filled.Vibration
+        AudioManager.RINGER_MODE_SILENT -> Icons.AutoMirrored.Filled.VolumeOff
+        else -> Icons.AutoMirrored.Filled.VolumeUp
+    }
+    val volumeLabel = when (ringerMode) {
+        AudioManager.RINGER_MODE_VIBRATE -> stringResource(R.string.quick_vol_vibrate)
+        AudioManager.RINGER_MODE_SILENT -> stringResource(R.string.quick_vol_silent)
+        else -> stringResource(R.string.quick_vol_normal)
+    }
+    val volumeColor = when (ringerMode) {
+        AudioManager.RINGER_MODE_VIBRATE -> SeniorColors.HighContrastYellow
+        AudioManager.RINGER_MODE_SILENT -> SeniorColors.SosRed
+        else -> SeniorColors.CallGreen
+    }
+    val volumeContentColor = if (ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
+        SeniorColors.PureBlack
+    } else {
+        SeniorColors.HighContrastWhite
+    }
+
+    val brightnessIcon = when {
+        brightnessPercent <= 25 -> Icons.Filled.BrightnessLow
+        brightnessPercent <= 50 -> Icons.Filled.BrightnessMedium
+        else -> Icons.Filled.BrightnessHigh
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        QuickControlButton(
+            label = if (isTorchOn) stringResource(R.string.quick_torch_on) else stringResource(R.string.quick_torch_off),
+            icon = if (isTorchOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
+            backgroundColor = if (isTorchOn) SeniorColors.TorchActiveAmber else Color(0xFF262626),
+            contentColor = if (isTorchOn) SeniorColors.PureBlack else SeniorColors.HighContrastWhite,
+            onClick = onTorchClick,
+            modifier = Modifier.weight(1f)
+        )
+        QuickControlButton(
+            label = stringResource(R.string.quick_camera),
+            icon = Icons.Filled.CameraAlt,
+            backgroundColor = Color(0xFF262626),
+            contentColor = SeniorColors.HighContrastWhite,
+            onClick = onCameraClick,
+            modifier = Modifier.weight(1f)
+        )
+        QuickControlButton(
+            label = stringResource(R.string.quick_bluetooth),
+            icon = if (isBluetoothOn) Icons.Filled.Bluetooth else Icons.Filled.BluetoothDisabled,
+            backgroundColor = if (isBluetoothOn) SeniorColors.FavoritesBlue else Color(0xFF262626),
+            contentColor = SeniorColors.HighContrastWhite,
+            onClick = onBluetoothClick,
+            modifier = Modifier.weight(1f)
+        )
+        QuickControlButton(
+            label = volumeLabel,
+            icon = volumeIcon,
+            backgroundColor = volumeColor,
+            contentColor = volumeContentColor,
+            onClick = onVolumeClick,
+            modifier = Modifier.weight(1f)
+        )
+        QuickControlButton(
+            label = stringResource(R.string.quick_brightness_fmt, brightnessPercent),
+            icon = brightnessIcon,
+            backgroundColor = Color(0xFF262626),
+            contentColor = SeniorColors.HighContrastYellow,
+            onClick = onBrightnessClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun QuickControlButton(
+    label: String,
+    icon: ImageVector,
+    backgroundColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(58.dp),
+        contentPadding = PaddingValues(0.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = backgroundColor,
+            contentColor = contentColor
+        )
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(34.dp)
+        )
     }
 }
 

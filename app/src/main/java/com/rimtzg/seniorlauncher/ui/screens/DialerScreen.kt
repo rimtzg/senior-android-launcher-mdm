@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -49,6 +50,7 @@ fun DialerScreen(
     onPhoneNumberChange: (String) -> Unit,
     onDigitPressed: (String) -> Unit,
     onCallNumber: (String) -> Unit,
+    onOpenCallHistory: () -> Unit,
     onBack: () -> Unit
 ) {
     val keypadRows = listOf(
@@ -66,27 +68,51 @@ fun DialerScreen(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Button(
-            onClick = onBack,
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.FavoritesBlue)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.btn_back),
-                tint = SeniorColors.HighContrastWhite,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.btn_back),
-                color = SeniorColors.HighContrastWhite,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Button(
+                onClick = onBack,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.FavoritesBlue)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.btn_back),
+                    tint = SeniorColors.HighContrastWhite,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.btn_back),
+                    color = SeniorColors.HighContrastWhite,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            Button(
+                onClick = onOpenCallHistory,
+                modifier = Modifier
+                    .width(72.dp)
+                    .fillMaxHeight(),
+                contentPadding = PaddingValues(0.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B2B2B))
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.History,
+                    contentDescription = stringResource(R.string.cd_call_history),
+                    tint = SeniorColors.HighContrastYellow,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
         }
 
         // Visor del número centrado horizontalmente

@@ -1,6 +1,7 @@
 package com.rimtzg.seniorlauncher.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,8 +21,8 @@ import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.SignalCellularOff
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +45,9 @@ import androidx.compose.ui.unit.sp
 import com.rimtzg.seniorlauncher.R
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import kotlinx.coroutines.delay
+import java.text.DateFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -61,12 +65,15 @@ fun HeaderSection(
     signalLevel: Int,
     wifiLevel: Int,
     use24HourClock: Boolean,
+    onClockClick: (String) -> Unit,
+    onDateClick: (String) -> Unit,
     onAdminTrigger: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var now by remember { mutableStateOf(Date()) }
     var isHoldingClock by remember { mutableStateOf(false) }
     var adminHoldProgress by remember { mutableFloatStateOf(0f) }
+    var adminTriggeredThisPress by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -91,6 +98,7 @@ fun HeaderSection(
         if (isHoldingClock && elapsed >= totalMs) {
             isHoldingClock = false
             adminHoldProgress = 0f
+            adminTriggeredThisPress = true
             onAdminTrigger()
         }
     }
@@ -105,6 +113,12 @@ fun HeaderSection(
             .format(now)
             .replaceFirstChar { it.titlecase(locale) }
     }
+    val spokenDate = remember(now, locale) {
+        DateFormat.getDateInstance(DateFormat.FULL, locale).format(now)
+    }
+    val spokenTime by rememberUpdatedState(
+        buildSpokenTime(now = now, use24HourClock = use24HourClock, locale = locale)
+    )
 
     val batteryIcon = when {
         isCharging -> Icons.Filled.BatteryChargingFull
@@ -124,20 +138,7 @@ fun HeaderSection(
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        // Reloj gigante con detección de pulsación de 5 segundos para puerta trasera Admin
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = {
-                            isHoldingClock = true
-                            tryAwaitRelease()
-                            isHoldingClock = false
-                        }
-                    )
-                }
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -148,21 +149,54 @@ fun HeaderSection(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(
-                            text = timeText,
-                            color = SeniorColors.HighContrastWhite,
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.pointerInput(timeText) {
+                                detectTapGestures(
+                                    onPress = {
+                                        adminTriggeredThisPress = false
+                                        isHoldingClock = true
+                                        tryAwaitRelease()
+                                        isHoldingClock = false
+                                    },
+                                    onTap = {
+                                        if (!adminTriggeredThisPress) {
+                                            onClockClick(spokenTime)
+                                        }
+                                    }
+                                )
+                            }
+                        ) {
+                            Text(
+                                text = timeText,
+                                color = SeniorColors.HighContrastWhite,
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Clip
+                            )
+                            if (isHoldingClock && adminHoldProgress > 0.05f) {
+                                CircularProgressIndicator(
+                                    progress = { adminHoldProgress },
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .size(28.dp),
+                                    color = SeniorColors.HighContrastYellow,
+                                    trackColor = Color.DarkGray,
+                                    strokeWidth = 4.dp
+                                )
+                            }
+                        }
                         Text(
                             text = dayText,
                             color = SeniorColors.HighContrastYellow,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .clickable { onDateClick(spokenDate) }
                         )
                     }
 
@@ -220,17 +254,6 @@ fun HeaderSection(
                             }
                         }
                     }
-                }
-
-                if (isHoldingClock && adminHoldProgress > 0.05f) {
-                    LinearProgressIndicator(
-                        progress = { adminHoldProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        color = SeniorColors.HighContrastYellow,
-                        trackColor = Color.DarkGray
-                    )
                 }
             }
         }
@@ -294,4 +317,38 @@ private fun signalColorForLevel(level: Int): Color = when {
     level == 2 -> SeniorColors.HighContrastYellow
     level == 1 -> SeniorColors.WarningRed
     else -> Color(0xFF888888)
+}
+
+private fun buildSpokenTime(now: Date, use24HourClock: Boolean, locale: Locale): String {
+    val cal = Calendar.getInstance().apply { time = now }
+    val hour24 = cal.get(Calendar.HOUR_OF_DAY)
+    val minute = cal.get(Calendar.MINUTE)
+
+    if (locale.language == "es") {
+        if (use24HourClock) {
+            return if (minute == 0) {
+                "Son las $hour24 horas"
+            } else {
+                "Son las $hour24 horas con $minute minutos"
+            }
+        }
+
+        val hour12 = when (val h = hour24 % 12) {
+            0 -> 12
+            else -> h
+        }
+        val hourPrefix = if (hour12 == 1) "Es la 1" else "Son las $hour12"
+        val minutePart = if (minute == 0) "en punto" else "con $minute minutos"
+        val period = when (hour24) {
+            in 0..5 -> "de la madrugada"
+            in 6..11 -> "de la mañana"
+            in 12..18 -> "de la tarde"
+            else -> "de la noche"
+        }
+        return "$hourPrefix $minutePart $period"
+    }
+
+    val pattern = if (use24HourClock) "HH:mm" else "h:mm a"
+    val formatted = SimpleDateFormat(pattern, Locale.US).format(now)
+    return "It is $formatted"
 }

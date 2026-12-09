@@ -25,6 +25,9 @@ adb shell settings put secure incall_power_button_behavior 2 || true
 echo "==> Desactivando MediaTek DuraSpeed (si existe en el firmware)..."
 adb shell settings put global setting.duraspeed.enabled 0 || true
 
+echo "==> Habilitando Wi-Fi antes de bloquear cambios de red..."
+adb shell svc wifi enable || true
+
 if [[ -f "$APK_PATH" ]]; then
   echo "==> Instalando APK: $APK_PATH"
   adb install -r -g "$APK_PATH"

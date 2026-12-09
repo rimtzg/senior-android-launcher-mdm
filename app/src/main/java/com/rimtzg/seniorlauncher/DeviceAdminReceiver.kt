@@ -7,8 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.UserManager
 import android.provider.MediaStore
+import android.provider.Settings
 
 /**
  * Receptor MDM (Device Owner) que aplica políticas de protección, fijación del launcher HOME
@@ -72,6 +74,13 @@ class DeviceAdminReceiver : AndroidDeviceAdminReceiver() {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_LOCATION)
             dpm.addUserRestriction(admin, UserManager.DISALLOW_AIRPLANE_MODE)
             dpm.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_MOBILE_NETWORKS)
+
+            // Mantener Wi-Fi siempre activo e impedir que se apague
+            @Suppress("DEPRECATION")
+            runCatching { dpm.setGlobalSetting(admin, Settings.Global.WIFI_ON, "1") }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                dpm.addUserRestriction(admin, UserManager.DISALLOW_CHANGE_WIFI_STATE)
+            }
 
             // Lista blanca para Modo Kiosco (LockTask), incluyendo paquetes OEM resueltos
             val allowedPackages = buildSet {

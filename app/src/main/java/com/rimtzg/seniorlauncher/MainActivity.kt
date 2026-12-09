@@ -1,0 +1,371 @@
+package com.rimtzg.seniorlauncher
+
+import android.Manifest
+import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.net.Uri
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.provider.MediaStore
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.activity.compose.setContent
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.rimtzg.seniorlauncher.ui.components.AdminPinDialog
+import com.rimtzg.seniorlauncher.ui.screens.FavoriteContactsScreen
+import com.rimtzg.seniorlauncher.ui.screens.LauncherHomeScreen
+import com.rimtzg.seniorlauncher.ui.theme.SeniorLauncherTheme
+import java.util.Locale
+
+class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
+
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    private lateinit var prefs: SeniorPreferences
+    private lateinit var ringerReceiver: RingerProtectionReceiver
+    private lateinit var batteryReceiver: BroadcastReceiver
+
+    private var batteryPercent by mutableIntStateOf(100)
+    private var isCharging by mutableStateOf(false)
+    private var use24HourClock by mutableStateOf(false)
+    private var isTorchOn by mutableStateOf(false)
+    private var showFavorites by mutableStateOf(false)
+    private var favoriteContacts by mutableStateOf<List<FavoriteContact>>(emptyList())
+    private var showAdminDialog by mutableStateOf(false)
+    private var statusMessage by mutableStateOf<String?>(null)
+    private var lowBatteryVoiceAlerted = false
+    private var adminBypassLockTask = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        prefs = SeniorPreferences(this)
+        use24HourClock = prefs.use24HourClock
+
+        tts = TextToSpeech(this, this)
+        registerSystemReceivers()
+
+        onBackPressedDispatcher.addCallback(this) {
+            if (showFavorites) {
+                showFavorites = false
+            }
+            // En la pantalla principal del launcher se ignora el botón Atrás
+        }
+
+        // Aplicar políticas MDM si ya somos Device Owner
+        if (DeviceAdminReceiver.isDeviceOwner(this)) {
+            DeviceAdminReceiver.applyDefaultPolicies(this)
+        }
+
+        setContent {
+            SeniorLauncherTheme {
+                if (showFavorites) {
+                    FavoriteContactsScreen(
+                        contacts = favoriteContacts,
+                        onCallContact = { contact ->
+                            announceAndVibrate("Llamando a ${contact.name}")
+                            callPhoneNumber(contact.phoneNumber)
+                        },
+                        onWhatsAppContact = { contact ->
+                            announceAndVibrate("Abriendo WhatsApp con ${contact.name}")
+                            openWhatsAppChat(contact.phoneNumber)
+                        },
+                        onBack = {
+                            announceAndVibrate("Volver")
+                            showFavorites = false
+                        }
+                    )
+                } else {
+                    LauncherHomeScreen(
+                        batteryPercent = batteryPercent,
+                        isCharging = isCharging,
+                        use24HourClock = use24HourClock,
+                        isTorchOn = isTorchOn,
+                        statusMessage = statusMessage,
+                        onCallClick = {
+                            announceAndVibrate("Llamar")
+                            launchSafely(Intent(Intent.ACTION_DIAL))
+                        },
+                        onFavoritesClick = {
+                            announceAndVibrate("Contactos favoritos")
+                            favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
+                            showFavorites = true
+                        },
+                        onWhatsAppClick = {
+                            announceAndVibrate("WhatsApp")
+                            openWhatsApp()
+                        },
+                        onCameraClick = {
+                            announceAndVibrate("Cámara")
+                            launchSafely(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                        },
+                        onTorchClick = {
+                            toggleTorch()
+                        },
+                        onSosHoldTick = { progress ->
+                            vibrateMs((30 + (progress * 70)).toLong())
+                        },
+                        onSosTriggered = {
+                            announceAndVibrate("Enviando alerta S O S", durationMs = 250L)
+                            SosManager.triggerSos(this) { status ->
+                                statusMessage = status
+                            }
+                        },
+                        onAdminTrigger = {
+                            vibrateMs(120L)
+                            showAdminDialog = true
+                        }
+                    )
+                }
+
+                if (showAdminDialog) {
+                    AdminPinDialog(
+                        expectedPin = prefs.adminPin,
+                        initialEmergencyContacts = prefs.emergencyContactsRaw,
+                        initialUse24hClock = use24HourClock,
+                        isDeviceOwner = DeviceAdminReceiver.isDeviceOwner(this),
+                        onPinValidated = {
+                            adminBypassLockTask = true
+                            runCatching { stopLockTask() }
+                            DeviceAdminReceiver.setStatusBarHidden(this@MainActivity, false)
+                            setStatusBarVisibility(false)
+                        },
+                        onOpenSettings = {
+                            launchSafely(Intent(Settings.ACTION_SETTINGS))
+                        },
+                        onSaveConfig = { contacts, newPin, use24h ->
+                            prefs.emergencyContactsRaw = contacts
+                            if (!newPin.isNullOrBlank()) {
+                                prefs.adminPin = newPin
+                            }
+                            prefs.use24HourClock = use24h
+                            use24HourClock = use24h
+                        },
+                        onReenterKiosk = {
+                            adminBypassLockTask = false
+                            DeviceAdminReceiver.setStatusBarHidden(this@MainActivity, true)
+                            setStatusBarVisibility(true)
+                            ensureLockTaskIfPermitted()
+                        },
+                        onDismiss = {
+                            showAdminDialog = false
+                        }
+                    )
+                }
+            }
+        }
+        setStatusBarVisibility(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!adminBypassLockTask) {
+            setStatusBarVisibility(true)
+            ensureLockTaskIfPermitted()
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && !adminBypassLockTask) {
+            setStatusBarVisibility(true)
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        runCatching { unregisterReceiver(ringerReceiver) }
+        runCatching { unregisterReceiver(batteryReceiver) }
+        tts?.stop()
+        tts?.shutdown()
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale("es", "MX"))
+            ttsReady = result != TextToSpeech.LANG_MISSING_DATA &&
+                result != TextToSpeech.LANG_NOT_SUPPORTED
+        }
+    }
+
+    private fun registerSystemReceivers() {
+        ringerReceiver = RingerProtectionReceiver()
+        val ringerFilter = IntentFilter().apply {
+            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            addAction(RingerProtectionReceiver.VOLUME_CHANGED_ACTION)
+        }
+        ContextCompat.registerReceiver(
+            this,
+            ringerReceiver,
+            ringerFilter,
+            ContextCompat.RECEIVER_EXPORTED
+        )
+
+        batteryReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action != Intent.ACTION_BATTERY_CHANGED) return
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+                val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+
+                if (level >= 0 && scale > 0) {
+                    batteryPercent = (level * 100) / scale
+                }
+                isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL
+
+                if (isCharging) {
+                    lowBatteryVoiceAlerted = false
+                    prefs.lowBatterySmsSentThisCycle = false
+                } else {
+                    if (batteryPercent < 20 && !lowBatteryVoiceAlerted) {
+                        lowBatteryVoiceAlerted = true
+                        speak("Atención, batería baja. Por favor conecta el cargador.")
+                    }
+                    if (batteryPercent < 15 && !prefs.lowBatterySmsSentThisCycle) {
+                        prefs.lowBatterySmsSentThisCycle = true
+                        SosManager.sendLowBatteryAlertSms(context, batteryPercent)
+                    }
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            this,
+            batteryReceiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED
+        )
+    }
+
+    private fun ensureLockTaskIfPermitted() {
+        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (dpm.isLockTaskPermitted(packageName)) {
+            runCatching { startLockTask() }
+        }
+    }
+
+    private fun setStatusBarVisibility(hidden: Boolean) {
+        WindowCompat.setDecorFitsSystemWindows(window, !hidden)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (hidden) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
+    private fun announceAndVibrate(text: String, durationMs: Long = 60L) {
+        vibrateMs(durationMs)
+        speak(text)
+    }
+
+    private fun speak(text: String) {
+        if (ttsReady) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "senior_tts_${System.currentTimeMillis()}")
+        }
+    }
+
+    private fun vibrateMs(durationMs: Long) {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+            vm.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    private fun toggleTorch() {
+        val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        val cameraId = runCatching {
+            cameraManager.cameraIdList.firstOrNull { id ->
+                cameraManager.getCameraCharacteristics(id)
+                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+        }.getOrNull()
+
+        if (cameraId == null) {
+            announceAndVibrate("Linterna no disponible")
+            statusMessage = "Este dispositivo no reporta flash disponible."
+            return
+        }
+
+        val nextState = !isTorchOn
+        runCatching {
+            cameraManager.setTorchMode(cameraId, nextState)
+            isTorchOn = nextState
+            announceAndVibrate(if (nextState) "Linterna encendida" else "Linterna apagada")
+        }.onFailure {
+            Log.e(TAG, "Error controlando linterna", it)
+            statusMessage = "No se pudo controlar la linterna."
+        }
+    }
+
+    private fun openWhatsApp() {
+        val launchIntent = packageManager.getLaunchIntentForPackage("com.whatsapp")
+        if (launchIntent != null) {
+            startActivity(launchIntent)
+        } else {
+            statusMessage = "WhatsApp no está instalado en este dispositivo."
+        }
+    }
+
+    private fun openWhatsAppChat(phoneNumber: String) {
+        val cleanDigits = phoneNumber.filter { it.isDigit() }
+        val uri = Uri.parse("https://wa.me/$cleanDigits")
+        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage("com.whatsapp")
+        }
+        if (intent.resolveActivity(packageManager) != null) {
+            startActivity(intent)
+        } else {
+            openWhatsApp()
+        }
+    }
+
+    private fun callPhoneNumber(phoneNumber: String) {
+        val hasCallPermission = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CALL_PHONE
+        ) == PackageManager.PERMISSION_GRANTED
+        val action = if (hasCallPermission) Intent.ACTION_CALL else Intent.ACTION_DIAL
+        launchSafely(Intent(action, Uri.parse("tel:$phoneNumber")))
+    }
+
+    private fun launchSafely(intent: Intent) {
+        runCatching { startActivity(intent) }
+            .onFailure {
+                Log.e(TAG, "No se pudo abrir la actividad: ${intent.action}", it)
+                statusMessage = "Aplicación no disponible en este dispositivo."
+            }
+    }
+
+    companion object {
+        private const val TAG = "MainActivity"
+    }
+}

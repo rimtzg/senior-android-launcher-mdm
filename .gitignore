@@ -1,0 +1,30 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+local.properties
+
+# IDE & OS files
+.idea/
+*.iml
+.DS_Store
+*.swp
+*.swo
+*~
+*.log
+
+# Signing keys
+*.jks
+*.keystore
+
+# Temporary script outputs
+scripts/*.tmp
+scripts/*.log

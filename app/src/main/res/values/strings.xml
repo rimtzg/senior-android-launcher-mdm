@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Senior Launcher</string>
+    <string name="device_admin_label">Senior MDM Controller</string>
+    <string name="device_admin_description">Controlador MDM para mantener el launcher accesible activo y prevenir cambios accidentales del sistema.</string>
+</resources>

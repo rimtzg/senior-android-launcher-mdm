@@ -109,9 +109,9 @@ fun HeaderSection(
         else -> Icons.Filled.BatteryFull
     }
     val batteryColor = when {
-        isCharging -> SeniorColors.CallGreen
         batteryPercent < 20 -> SeniorColors.WarningRed
-        else -> SeniorColors.HighContrastYellow
+        batteryPercent <= 50 -> SeniorColors.HighContrastYellow
+        else -> SeniorColors.CallGreen
     }
 
     Column(

@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 fun LauncherHomeScreen(
     batteryPercent: Int,
     isCharging: Boolean,
+    signalLevel: Int,
     use24HourClock: Boolean,
     isTorchOn: Boolean,
     statusMessage: String?,
@@ -82,6 +83,7 @@ fun LauncherHomeScreen(
         HeaderSection(
             batteryPercent = batteryPercent,
             isCharging = isCharging,
+            signalLevel = signalLevel,
             use24HourClock = use24HourClock,
             onAdminTrigger = onAdminTrigger,
             modifier = Modifier.fillMaxWidth()

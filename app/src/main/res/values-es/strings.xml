@@ -5,6 +5,7 @@
     <string name="device_admin_description">Controlador MDM para mantener el launcher accesible activo y prevenir cambios accidentales del sistema.</string>
 
     <string name="cd_battery">Batería</string>
+    <string name="cd_signal">Señal</string>
     <string name="btn_call">Llamar</string>
     <string name="btn_favorites">Favoritos</string>
     <string name="btn_whatsapp">WhatsApp</string>

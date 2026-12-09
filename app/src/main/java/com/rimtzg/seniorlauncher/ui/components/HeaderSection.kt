@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.SignalCellularOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -54,6 +56,7 @@ import java.util.Locale
 fun HeaderSection(
     batteryPercent: Int,
     isCharging: Boolean,
+    signalLevel: Int,
     use24HourClock: Boolean,
     onAdminTrigger: () -> Unit,
     modifier: Modifier = Modifier
@@ -141,14 +144,26 @@ fun HeaderSection(
                     Text(
                         text = timeText,
                         color = SeniorColors.HighContrastWhite,
-                        fontSize = 36.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier.weight(1f)
                     )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF1A1A1A))
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        SignalBarsIndicator(level = signalLevel)
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -194,6 +209,43 @@ fun HeaderSection(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SignalBarsIndicator(level: Int) {
+    if (level < 0) {
+        Icon(
+            imageVector = Icons.Filled.SignalCellularOff,
+            contentDescription = stringResource(R.string.cd_signal),
+            tint = SeniorColors.WarningRed,
+            modifier = Modifier.size(34.dp)
+        )
+        return
+    }
+
+    val activeColor = when {
+        level >= 3 -> SeniorColors.CallGreen
+        level == 2 -> SeniorColors.HighContrastYellow
+        else -> SeniorColors.WarningRed
+    }
+    val inactiveColor = Color(0xFF3A3A3A)
+    val barHeights = listOf(10.dp, 16.dp, 22.dp, 28.dp)
+
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        barHeights.forEachIndexed { index, height ->
+            val isActive = level > index
+            Box(
+                modifier = Modifier
+                    .width(6.dp)
+                    .height(height)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (isActive) activeColor else inactiveColor)
+            )
         }
     }
 }

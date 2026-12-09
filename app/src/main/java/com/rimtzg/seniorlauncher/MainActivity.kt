@@ -20,6 +20,10 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import android.telephony.PhoneStateListener
+import android.telephony.SignalStrength
+import android.telephony.TelephonyCallback
+import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
@@ -82,7 +86,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private var batteryPercent by mutableIntStateOf(100)
     private var isCharging by mutableStateOf(false)
+    private var signalLevel by mutableIntStateOf(4)
     private var use24HourClock by mutableStateOf(false)
+
+    private var telephonyCallback: Any? = null
+    @Suppress("DEPRECATION")
+    private var legacyPhoneStateListener: PhoneStateListener? = null
     private var strictSpamBlocking by mutableStateOf(false)
     private var unknownCallerAlertNumber by mutableStateOf<String?>(null)
     private var isTorchOn by mutableStateOf(false)
@@ -103,6 +112,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
         registerSystemReceivers()
+        registerSignalListener()
         handleDialIntent(intent)
 
         onBackPressedDispatcher.addCallback(this) {
@@ -164,6 +174,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         LauncherHomeScreen(
                             batteryPercent = batteryPercent,
                             isCharging = isCharging,
+                            signalLevel = signalLevel,
                             use24HourClock = use24HourClock,
                             isTorchOn = isTorchOn,
                             statusMessage = statusMessage,
@@ -341,6 +352,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         runCatching { unregisterReceiver(ringerReceiver) }
         runCatching { unregisterReceiver(batteryReceiver) }
         runCatching { unregisterReceiver(unknownCallerReceiver) }
+        unregisterSignalListener()
         tts?.stop()
         tts?.shutdown()
     }
@@ -423,6 +435,60 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             IntentFilter(SpamCallScreeningService.ACTION_UNKNOWN_CALLER_ALERT),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+    }
+
+    private fun registerSignalListener() {
+        runCatching {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            if (tm.simState == TelephonyManager.SIM_STATE_ABSENT) {
+                signalLevel = -1
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                signalLevel = tm.signalStrength?.level?.coerceIn(0, 4) ?: 0
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val callback = object : TelephonyCallback(), TelephonyCallback.SignalStrengthsListener {
+                    override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
+                        signalLevel = if (tm.simState == TelephonyManager.SIM_STATE_ABSENT) {
+                            -1
+                        } else {
+                            signalStrength.level.coerceIn(0, 4)
+                        }
+                    }
+                }
+                telephonyCallback = callback
+                tm.registerTelephonyCallback(mainExecutor, callback)
+            } else {
+                @Suppress("DEPRECATION")
+                val listener = object : PhoneStateListener() {
+                    @Deprecated("Deprecated in Java")
+                    override fun onSignalStrengthsChanged(signalStrength: SignalStrength?) {
+                        signalLevel = if (tm.simState == TelephonyManager.SIM_STATE_ABSENT) {
+                            -1
+                        } else {
+                            signalStrength?.level?.coerceIn(0, 4) ?: 0
+                        }
+                    }
+                }
+                legacyPhoneStateListener = listener
+                @Suppress("DEPRECATION")
+                tm.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS)
+            }
+        }.onFailure {
+            Log.w(TAG, "No se pudo registrar listener de señal celular", it)
+        }
+    }
+
+    private fun unregisterSignalListener() {
+        runCatching {
+            val tm = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (telephonyCallback as? TelephonyCallback)?.let { tm.unregisterTelephonyCallback(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                legacyPhoneStateListener?.let { tm.listen(it, PhoneStateListener.LISTEN_NONE) }
+            }
+        }
     }
 
     private fun ensureLockTaskIfPermitted() {

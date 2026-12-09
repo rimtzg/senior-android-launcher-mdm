@@ -98,10 +98,17 @@ fun DialerScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            val formattedNumber = formatDialedNumber(phoneNumber)
+            val displayFontSize = when {
+                phoneNumber.isEmpty() -> 24.sp
+                phoneNumber.length <= 7 -> 44.sp
+                phoneNumber.length <= 10 -> 34.sp
+                else -> 28.sp
+            }
             Text(
-                text = phoneNumber.ifEmpty { "Escribe número..." },
+                text = formattedNumber.ifEmpty { "Escribe número..." },
                 color = if (phoneNumber.isEmpty()) Color.Gray else SeniorColors.HighContrastYellow,
-                fontSize = if (phoneNumber.isEmpty()) 24.sp else 46.sp,
+                fontSize = displayFontSize,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -207,6 +214,18 @@ fun DialerScreen(
                 fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold
             )
+        }
+    }
+}
+
+private fun formatDialedNumber(raw: String): String {
+    if (raw.isEmpty() || raw.any { !it.isDigit() }) return raw
+    return buildString {
+        raw.forEachIndexed { index, c ->
+            if (index == 3 || index == 6 || index == 10) {
+                append(' ')
+            }
+            append(c)
         }
     }
 }

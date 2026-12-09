@@ -87,60 +87,32 @@ fun DialerScreen(
             )
         }
 
-        // Visor del número + botón grande de Borrar (toque borra 1 dígito, mantener borra todo)
-        Row(
+        // Visor del número centrado horizontalmente
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(SeniorColors.CardDark)
                 .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            contentAlignment = Alignment.Center
         ) {
             val formattedNumber = formatDialedNumber(phoneNumber)
             val displayFontSize = when {
                 phoneNumber.isEmpty() -> 24.sp
-                phoneNumber.length <= 7 -> 44.sp
-                phoneNumber.length <= 10 -> 34.sp
-                else -> 28.sp
+                phoneNumber.length <= 10 -> 44.sp
+                else -> 32.sp
             }
             Text(
                 text = formattedNumber.ifEmpty { "Escribe número..." },
                 color = if (phoneNumber.isEmpty()) Color.Gray else SeniorColors.HighContrastYellow,
                 fontSize = displayFontSize,
                 fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth()
             )
-
-            Box(
-                modifier = Modifier
-                    .size(width = 72.dp, height = 60.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF2B2B2B))
-                    .pointerInput(phoneNumber) {
-                        detectTapGestures(
-                            onTap = {
-                                if (phoneNumber.isNotEmpty()) {
-                                    onPhoneNumberChange(phoneNumber.dropLast(1))
-                                }
-                            },
-                            onLongPress = {
-                                onPhoneNumberChange("")
-                            }
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Backspace,
-                    contentDescription = "Borrar",
-                    tint = SeniorColors.HighContrastWhite,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
         }
 
         // Cuadrícula numérica gigante 3x4
@@ -185,35 +157,70 @@ fun DialerScreen(
             }
         }
 
-        Button(
-            onClick = {
-                if (phoneNumber.isNotBlank()) {
-                    onCallNumber(phoneNumber)
-                }
-            },
-            enabled = phoneNumber.isNotBlank(),
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SeniorColors.CallGreen,
-                disabledContainerColor = Color(0xFF1E3A26)
-            )
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Filled.Call,
-                contentDescription = "Llamar",
-                tint = SeniorColors.HighContrastWhite,
-                modifier = Modifier.size(42.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "LLAMAR",
-                color = SeniorColors.HighContrastWhite,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
+            Button(
+                onClick = {
+                    if (phoneNumber.isNotBlank()) {
+                        onCallNumber(phoneNumber)
+                    }
+                },
+                enabled = phoneNumber.isNotBlank(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SeniorColors.CallGreen,
+                    disabledContainerColor = Color(0xFF1E3A26)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Call,
+                    contentDescription = "Llamar",
+                    tint = SeniorColors.HighContrastWhite,
+                    modifier = Modifier.size(42.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "LLAMAR",
+                    color = SeniorColors.HighContrastWhite,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .width(92.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF2B2B2B))
+                    .pointerInput(phoneNumber) {
+                        detectTapGestures(
+                            onTap = {
+                                if (phoneNumber.isNotEmpty()) {
+                                    onPhoneNumberChange(phoneNumber.dropLast(1))
+                                }
+                            },
+                            onLongPress = {
+                                onPhoneNumberChange("")
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Backspace,
+                    contentDescription = "Borrar",
+                    tint = SeniorColors.HighContrastWhite,
+                    modifier = Modifier.size(38.dp)
+                )
+            }
         }
     }
 }

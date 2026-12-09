@@ -31,11 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rimtzg.seniorlauncher.R
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 
 /**
@@ -74,13 +76,13 @@ fun DialerScreen(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.btn_back),
                 tint = SeniorColors.HighContrastWhite,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "VOLVER",
+                text = stringResource(R.string.btn_back),
                 color = SeniorColors.HighContrastWhite,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -104,7 +106,7 @@ fun DialerScreen(
                 else -> 32.sp
             }
             Text(
-                text = formattedNumber.ifEmpty { "Escribe número..." },
+                text = formattedNumber.ifEmpty { stringResource(R.string.dialer_placeholder) },
                 color = if (phoneNumber.isEmpty()) Color.Gray else SeniorColors.HighContrastYellow,
                 fontSize = displayFontSize,
                 fontWeight = FontWeight.ExtraBold,
@@ -181,13 +183,13 @@ fun DialerScreen(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Call,
-                    contentDescription = "Llamar",
+                    contentDescription = stringResource(R.string.btn_dial_call),
                     tint = SeniorColors.HighContrastWhite,
                     modifier = Modifier.size(42.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "LLAMAR",
+                    text = stringResource(R.string.btn_dial_call),
                     color = SeniorColors.HighContrastWhite,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.ExtraBold
@@ -216,7 +218,7 @@ fun DialerScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
-                    contentDescription = "Borrar",
+                    contentDescription = stringResource(R.string.cd_backspace),
                     tint = SeniorColors.HighContrastWhite,
                     modifier = Modifier.size(38.dp)
                 )

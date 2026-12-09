@@ -43,11 +43,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rimtzg.seniorlauncher.FavoriteContact
+import com.rimtzg.seniorlauncher.R
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -80,13 +82,13 @@ fun FavoriteContactsScreen(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
+                contentDescription = stringResource(R.string.btn_back),
                 tint = SeniorColors.HighContrastWhite,
                 modifier = Modifier.size(30.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "VOLVER",
+                text = stringResource(R.string.btn_back),
                 color = SeniorColors.HighContrastWhite,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold
@@ -101,7 +103,7 @@ fun FavoriteContactsScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No hay contactos favoritos.\nMarca familiares con estrella en Contactos.",
+                    text = stringResource(R.string.favorites_empty),
                     color = SeniorColors.HighContrastYellow,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
@@ -179,13 +181,13 @@ private fun FavoriteContactCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Call,
-                        contentDescription = "Llamar",
+                        contentDescription = stringResource(R.string.btn_call),
                         tint = SeniorColors.HighContrastWhite,
                         modifier = Modifier.size(26.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Llamar",
+                        text = stringResource(R.string.btn_call),
                         color = SeniorColors.HighContrastWhite,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -202,13 +204,13 @@ private fun FavoriteContactCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Chat,
-                        contentDescription = "WhatsApp",
+                        contentDescription = stringResource(R.string.btn_whatsapp),
                         tint = SeniorColors.HighContrastWhite,
                         modifier = Modifier.size(26.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "WhatsApp",
+                        text = stringResource(R.string.btn_whatsapp),
                         color = SeniorColors.HighContrastWhite,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold

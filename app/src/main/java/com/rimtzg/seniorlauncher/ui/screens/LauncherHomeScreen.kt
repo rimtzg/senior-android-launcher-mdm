@@ -41,10 +41,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rimtzg.seniorlauncher.R
 import com.rimtzg.seniorlauncher.ui.components.HeaderSection
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import kotlinx.coroutines.delay
@@ -114,14 +116,14 @@ fun LauncherHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LauncherGridButton(
-                    label = "Llamar",
+                    label = stringResource(R.string.btn_call),
                     icon = Icons.Filled.Call,
                     backgroundColor = SeniorColors.CallGreen,
                     onClick = onCallClick,
                     modifier = Modifier.weight(1f)
                 )
                 LauncherGridButton(
-                    label = "Favoritos",
+                    label = stringResource(R.string.btn_favorites),
                     icon = Icons.Filled.Contacts,
                     backgroundColor = SeniorColors.FavoritesBlue,
                     onClick = onFavoritesClick,
@@ -136,14 +138,14 @@ fun LauncherHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LauncherGridButton(
-                    label = "WhatsApp",
+                    label = stringResource(R.string.btn_whatsapp),
                     icon = Icons.Filled.Chat,
                     backgroundColor = SeniorColors.WhatsAppTeal,
                     onClick = onWhatsAppClick,
                     modifier = Modifier.weight(1f)
                 )
                 LauncherGridButton(
-                    label = "Cámara",
+                    label = stringResource(R.string.btn_camera),
                     icon = Icons.Filled.CameraAlt,
                     backgroundColor = SeniorColors.CameraPurple,
                     onClick = onCameraClick,
@@ -158,7 +160,11 @@ fun LauncherHomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 LauncherGridButton(
-                    label = if (isTorchOn) "Luz ON" else "Linterna",
+                    label = if (isTorchOn) {
+                        stringResource(R.string.btn_torch_on)
+                    } else {
+                        stringResource(R.string.btn_torch)
+                    },
                     icon = if (isTorchOn) Icons.Filled.FlashlightOn else Icons.Filled.FlashlightOff,
                     backgroundColor = if (isTorchOn) SeniorColors.TorchActiveAmber else SeniorColors.TorchAmber,
                     contentColor = if (isTorchOn) SeniorColors.PureBlack else SeniorColors.HighContrastWhite,
@@ -273,13 +279,17 @@ private fun SosHoldButton(
         ) {
             Icon(
                 imageVector = Icons.Filled.Sos,
-                contentDescription = "SOS",
+                contentDescription = stringResource(R.string.btn_sos),
                 tint = SeniorColors.HighContrastWhite,
                 modifier = Modifier.size(44.dp)
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (isHolding) "MANTENER..." else "SOS",
+                text = if (isHolding) {
+                    stringResource(R.string.sos_holding)
+                } else {
+                    stringResource(R.string.btn_sos)
+                },
                 color = SeniorColors.HighContrastWhite,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -298,7 +308,7 @@ private fun SosHoldButton(
                 )
             } else {
                 Text(
-                    text = "Mantén 2s",
+                    text = stringResource(R.string.sos_hold_hint),
                     color = SeniorColors.HighContrastYellow,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold

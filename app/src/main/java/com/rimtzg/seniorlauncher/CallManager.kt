@@ -64,7 +64,7 @@ object CallManager {
         val speakerOn = (service.callAudioState?.route ?: 0) == CallAudioState.ROUTE_SPEAKER
 
         _activeCallState.value = ActiveCallState(
-            phoneNumber = phoneNumber.ifEmpty { "Número privado" },
+            phoneNumber = phoneNumber.ifEmpty { service.getString(R.string.incall_private_number) },
             contactName = contactName,
             photoUri = photoUri,
             isUnknownNumber = contactName == null,

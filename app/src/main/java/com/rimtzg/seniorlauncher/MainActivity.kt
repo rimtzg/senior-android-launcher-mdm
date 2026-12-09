@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -126,16 +127,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         FavoriteContactsScreen(
                             contacts = favoriteContacts,
                             onCallContact = { contact ->
-                                announceAndVibrate("Llamando a ${contact.name}")
+                                announceAndVibrate(getString(R.string.tts_calling_contact, contact.name))
                                 callPhoneNumber(contact.phoneNumber)
                             },
                             onWhatsAppContact = { contact ->
-                                announceAndVibrate("Abriendo WhatsApp con ${contact.name}")
+                                announceAndVibrate(getString(R.string.tts_whatsapp_contact, contact.name))
                                 openWhatsAppChat(contact.phoneNumber)
                             },
                             onBack = {
-                                announceAndVibrate("Volver")
-                                dialerNumber = ""
+                                announceAndVibrate(getString(R.string.tts_back))
                                 currentScreen = LauncherScreen.HOME
                             }
                         )
@@ -149,11 +149,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 announceAndVibrate(digit, durationMs = 40L)
                             },
                             onCallNumber = { number ->
-                                announceAndVibrate("Llamando")
+                                announceAndVibrate(getString(R.string.tts_calling))
                                 callPhoneNumber(number)
                             },
                             onBack = {
-                                announceAndVibrate("Volver")
+                                announceAndVibrate(getString(R.string.tts_back))
                                 dialerNumber = ""
                                 currentScreen = LauncherScreen.HOME
                             }
@@ -168,20 +168,20 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             isTorchOn = isTorchOn,
                             statusMessage = statusMessage,
                             onCallClick = {
-                                announceAndVibrate("Marcar teléfono")
+                                announceAndVibrate(getString(R.string.tts_dial_phone))
                                 currentScreen = LauncherScreen.DIALER
                             },
                             onFavoritesClick = {
-                                announceAndVibrate("Contactos favoritos")
+                                announceAndVibrate(getString(R.string.tts_favorites))
                                 favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
                                 currentScreen = LauncherScreen.FAVORITES
                             },
                             onWhatsAppClick = {
-                                announceAndVibrate("WhatsApp")
+                                announceAndVibrate(getString(R.string.tts_whatsapp))
                                 openWhatsApp()
                             },
                             onCameraClick = {
-                                announceAndVibrate("Cámara")
+                                announceAndVibrate(getString(R.string.tts_camera))
                                 launchSafely(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
                             },
                             onTorchClick = {
@@ -191,7 +191,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 vibrateMs((30 + (progress * 70)).toLong())
                             },
                             onSosTriggered = {
-                                announceAndVibrate("Enviando alerta S O S", durationMs = 250L)
+                                announceAndVibrate(getString(R.string.tts_sos_sending), durationMs = 250L)
                                 SosManager.triggerSos(this) { status ->
                                     statusMessage = status
                                 }
@@ -256,13 +256,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Warning,
-                                contentDescription = "Alerta de número desconocido",
+                                contentDescription = stringResource(R.string.incall_unknown_banner),
                                 tint = SeniorColors.HighContrastYellow,
                                 modifier = Modifier.size(64.dp)
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "NÚMERO DESCONOCIDO — PRECAUCIÓN",
+                                text = stringResource(R.string.incall_unknown_banner),
                                 color = SeniorColors.HighContrastWhite,
                                 fontSize = 26.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -288,7 +288,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 )
                             ) {
                                 Text(
-                                    text = "CERRAR AVISO",
+                                    text = stringResource(R.string.unknown_caller_dismiss),
                                     color = SeniorColors.HighContrastWhite,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold
@@ -347,9 +347,16 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = tts?.setLanguage(Locale("es", "MX"))
-            ttsReady = result != TextToSpeech.LANG_MISSING_DATA &&
-                result != TextToSpeech.LANG_NOT_SUPPORTED
+            val result = tts?.setLanguage(Locale.getDefault())
+            if (result == TextToSpeech.LANG_MISSING_DATA ||
+                result == TextToSpeech.LANG_NOT_SUPPORTED
+            ) {
+                val fallback = tts?.setLanguage(Locale.US)
+                ttsReady = fallback != TextToSpeech.LANG_MISSING_DATA &&
+                    fallback != TextToSpeech.LANG_NOT_SUPPORTED
+            } else {
+                ttsReady = true
+            }
         }
     }
 
@@ -385,7 +392,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 } else {
                     if (batteryPercent < 20 && !lowBatteryVoiceAlerted) {
                         lowBatteryVoiceAlerted = true
-                        speak("Atención, batería baja. Por favor conecta el cargador.")
+                        speak(getString(R.string.tts_low_battery))
                     }
                     if (batteryPercent < 15 && !prefs.lowBatterySmsSentThisCycle) {
                         prefs.lowBatterySmsSentThisCycle = true
@@ -405,9 +412,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action != SpamCallScreeningService.ACTION_UNKNOWN_CALLER_ALERT) return
                 val caller = intent.getStringExtra(SpamCallScreeningService.EXTRA_PHONE_NUMBER)
-                    ?: "Número desconocido"
+                    ?: getString(R.string.unknown_caller_default)
                 unknownCallerAlertNumber = caller
-                announceAndVibrate("Atención, número desconocido. Precaución.", 200L)
+                announceAndVibrate(getString(R.string.tts_unknown_caller), 200L)
             }
         }
         ContextCompat.registerReceiver(
@@ -469,8 +476,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }.getOrNull()
 
         if (cameraId == null) {
-            announceAndVibrate("Linterna no disponible")
-            statusMessage = "Este dispositivo no reporta flash disponible."
+            announceAndVibrate(getString(R.string.tts_torch_unavailable))
+            statusMessage = getString(R.string.status_torch_unavailable)
             return
         }
 
@@ -478,10 +485,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         runCatching {
             cameraManager.setTorchMode(cameraId, nextState)
             isTorchOn = nextState
-            announceAndVibrate(if (nextState) "Linterna encendida" else "Linterna apagada")
+            announceAndVibrate(
+                getString(if (nextState) R.string.tts_torch_on else R.string.tts_torch_off)
+            )
         }.onFailure {
             Log.e(TAG, "Error controlando linterna", it)
-            statusMessage = "No se pudo controlar la linterna."
+            statusMessage = getString(R.string.status_torch_error)
         }
     }
 
@@ -490,7 +499,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         if (launchIntent != null) {
             startActivity(launchIntent)
         } else {
-            statusMessage = "WhatsApp no está instalado en este dispositivo."
+            statusMessage = getString(R.string.status_whatsapp_missing)
         }
     }
 
@@ -520,7 +529,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         runCatching { startActivity(intent) }
             .onFailure {
                 Log.e(TAG, "No se pudo abrir la actividad: ${intent.action}", it)
-                statusMessage = "Aplicación no disponible en este dispositivo."
+                statusMessage = getString(R.string.status_app_unavailable)
             }
     }
 

@@ -43,7 +43,10 @@ class SpamCallScreeningService : CallScreeningService() {
             respondToCall(callDetails, CallResponse.Builder().build())
             val alertIntent = Intent(ACTION_UNKNOWN_CALLER_ALERT).apply {
                 setPackage(packageName)
-                putExtra(EXTRA_PHONE_NUMBER, phoneNumber.ifEmpty { "Número privado" })
+                putExtra(
+                    EXTRA_PHONE_NUMBER,
+                    phoneNumber.ifEmpty { getString(R.string.incall_private_number) }
+                )
             }
             sendBroadcast(alertIntent)
         }

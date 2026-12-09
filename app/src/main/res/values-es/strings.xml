@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Senior Launcher</string>
+    <string name="device_admin_label">Senior MDM Controller</string>
+    <string name="device_admin_description">Controlador MDM para mantener el launcher accesible activo y prevenir cambios accidentales del sistema.</string>
+
+    <string name="cd_battery">Batería</string>
+    <string name="btn_call">Llamar</string>
+    <string name="btn_favorites">Favoritos</string>
+    <string name="btn_whatsapp">WhatsApp</string>
+    <string name="btn_camera">Cámara</string>
+    <string name="btn_torch">Linterna</string>
+    <string name="btn_torch_on">Luz ON</string>
+    <string name="btn_sos">SOS</string>
+    <string name="sos_hold_hint">Mantén 2s</string>
+    <string name="sos_holding">MANTENER…</string>
+
+    <string name="btn_back">VOLVER</string>
+    <string name="dialer_placeholder">Escribe número…</string>
+    <string name="cd_backspace">Borrar</string>
+    <string name="btn_dial_call">LLAMAR</string>
+
+    <string name="favorites_empty">No hay contactos favoritos.\nMarca familiares con estrella en Contactos.</string>
+
+    <string name="incall_unknown_banner">NÚMERO DESCONOCIDO — PRECAUCIÓN</string>
+    <string name="incall_unknown_caller">Número desconocido</string>
+    <string name="incall_private_number">Número privado</string>
+    <string name="incall_status_ringing">Llamada entrante…</string>
+    <string name="incall_status_dialing">Llamando…</string>
+    <string name="incall_status_active">En llamada • %1$02d:%2$02d</string>
+    <string name="incall_status_ended">Llamada finalizada</string>
+    <string name="incall_status_connecting">Conectando…</string>
+    <string name="btn_answer">CONTESTAR</string>
+    <string name="btn_hangup">COLGAR</string>
+    <string name="btn_speaker_on">ALTAVOZ ON</string>
+    <string name="btn_speaker_off">ALTAVOZ OFF</string>
+
+    <string name="admin_title">Modo Administrador</string>
+    <string name="admin_pin_error">PIN incorrecto</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="admin_support_title">Soporte Técnico</string>
+    <string name="admin_mdm_active">MDM: Device Owner activo</string>
+    <string name="admin_mdm_inactive">MDM: Sin Device Owner</string>
+    <string name="admin_sos_contacts_label">Teléfonos SOS (separados por coma)</string>
+    <string name="admin_new_pin_label">Nuevo PIN Admin (opcional)</string>
+    <string name="admin_clock_24h">Reloj 24 horas</string>
+    <string name="admin_strict_spam">Bloquear desconocidos (estricto)</string>
+    <string name="admin_open_settings">Abrir Ajustes del Sistema</string>
+    <string name="admin_save_lock">Guardar y Bloquear Kiosco</string>
+    <string name="admin_save_close">Guardar y Cerrar</string>
+
+    <string name="unknown_caller_dismiss">CERRAR AVISO</string>
+    <string name="unknown_caller_default">Número desconocido</string>
+
+    <string name="tts_dial_phone">Marcar teléfono</string>
+    <string name="tts_favorites">Contactos favoritos</string>
+    <string name="tts_whatsapp">WhatsApp</string>
+    <string name="tts_camera">Cámara</string>
+    <string name="tts_torch_on">Linterna encendida</string>
+    <string name="tts_torch_off">Linterna apagada</string>
+    <string name="tts_torch_unavailable">Linterna no disponible</string>
+    <string name="tts_sos_sending">Enviando alerta S O S</string>
+    <string name="tts_calling_contact">Llamando a %1$s</string>
+    <string name="tts_whatsapp_contact">Abriendo WhatsApp con %1$s</string>
+    <string name="tts_calling">Llamando</string>
+    <string name="tts_back">Volver</string>
+    <string name="tts_low_battery">Atención, batería baja. Por favor conecta el cargador.</string>
+    <string name="tts_unknown_caller">Atención, número desconocido. Precaución.</string>
+
+    <string name="status_torch_unavailable">Este dispositivo no reporta flash disponible.</string>
+    <string name="status_torch_error">No se pudo controlar la linterna.</string>
+    <string name="status_whatsapp_missing">WhatsApp no está instalado en este dispositivo.</string>
+    <string name="status_app_unavailable">Aplicación no disponible en este dispositivo.</string>
+
+    <string name="sos_no_contacts">Configura al menos un contacto de emergencia en Modo Admin.</string>
+    <string name="sos_fetching_gps">Obteniendo ubicación GPS…</string>
+    <string name="sos_sms_with_location">ALERTA SOS: Necesito ayuda. Mi ubicacion actual: https://maps.google.com/?q=%1$s,%2$s</string>
+    <string name="sos_sms_no_location">ALERTA SOS: Necesito ayuda. Ubicacion GPS no disponible en este momento.</string>
+    <string name="sos_calling_primary">SMS SOS enviado. Llamando al contacto principal…</string>
+    <string name="low_battery_sms">AVISO BATERIA BAJA (%1$d%%): El telefono esta por apagarse. Por favor recuerda conectarlo al cargador.</string>
+</resources>

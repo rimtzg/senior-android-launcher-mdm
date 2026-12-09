@@ -31,27 +31,31 @@ object SosManager {
         val prefs = SeniorPreferences(context)
         val contacts = prefs.getEmergencyContactList()
         if (contacts.isEmpty()) {
-            onStatusUpdate("Configura al menos un contacto de emergencia en Modo Admin.")
+            onStatusUpdate(context.getString(R.string.sos_no_contacts))
             return
         }
 
-        onStatusUpdate("Obteniendo ubicación GPS...")
+        onStatusUpdate(context.getString(R.string.sos_fetching_gps))
         fetchBestLocation(context) { location ->
             val smsBody = if (location != null) {
-                "ALERTA SOS: Necesito ayuda. Mi ubicacion actual: https://maps.google.com/?q=${location.latitude},${location.longitude}"
+                context.getString(
+                    R.string.sos_sms_with_location,
+                    location.latitude.toString(),
+                    location.longitude.toString()
+                )
             } else {
-                "ALERTA SOS: Necesito ayuda. Ubicacion GPS no disponible en este momento."
+                context.getString(R.string.sos_sms_no_location)
             }
 
             sendSmsToContacts(context, contacts, smsBody)
-            onStatusUpdate("SMS SOS enviado. Llamando al contacto principal...")
+            onStatusUpdate(context.getString(R.string.sos_calling_primary))
             callPrimaryWithSpeaker(context, contacts.first())
         }
     }
 
     fun sendLowBatteryAlertSms(context: Context, batteryPercent: Int) {
         val primary = SeniorPreferences(context).getPrimaryEmergencyContact() ?: return
-        val message = "AVISO BATERIA BAJA ($batteryPercent%): El telefono esta por apagarse. Por favor recuerda conectarlo al cargador."
+        val message = context.getString(R.string.low_battery_sms, batteryPercent)
         sendSmsToContacts(context, listOf(primary), message)
     }
 

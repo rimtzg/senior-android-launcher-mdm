@@ -2,5 +2,80 @@
 <resources>
     <string name="app_name">Senior Launcher</string>
     <string name="device_admin_label">Senior MDM Controller</string>
-    <string name="device_admin_description">Controlador MDM para mantener el launcher accesible activo y prevenir cambios accidentales del sistema.</string>
+    <string name="device_admin_description">MDM controller to keep the accessible launcher active and prevent accidental system changes.</string>
+
+    <string name="cd_battery">Battery</string>
+    <string name="btn_call">Call</string>
+    <string name="btn_favorites">Favorites</string>
+    <string name="btn_whatsapp">WhatsApp</string>
+    <string name="btn_camera">Camera</string>
+    <string name="btn_torch">Flashlight</string>
+    <string name="btn_torch_on">Light ON</string>
+    <string name="btn_sos">SOS</string>
+    <string name="sos_hold_hint">Hold 2s</string>
+    <string name="sos_holding">HOLD…</string>
+
+    <string name="btn_back">BACK</string>
+    <string name="dialer_placeholder">Enter number…</string>
+    <string name="cd_backspace">Delete</string>
+    <string name="btn_dial_call">CALL</string>
+
+    <string name="favorites_empty">No favorite contacts.\nStar family members in Contacts.</string>
+
+    <string name="incall_unknown_banner">UNKNOWN NUMBER — CAUTION</string>
+    <string name="incall_unknown_caller">Unknown number</string>
+    <string name="incall_private_number">Private number</string>
+    <string name="incall_status_ringing">Incoming call…</string>
+    <string name="incall_status_dialing">Calling…</string>
+    <string name="incall_status_active">In call • %1$02d:%2$02d</string>
+    <string name="incall_status_ended">Call ended</string>
+    <string name="incall_status_connecting">Connecting…</string>
+    <string name="btn_answer">ANSWER</string>
+    <string name="btn_hangup">HANG UP</string>
+    <string name="btn_speaker_on">SPEAKER ON</string>
+    <string name="btn_speaker_off">SPEAKER OFF</string>
+
+    <string name="admin_title">Admin Mode</string>
+    <string name="admin_pin_error">Incorrect PIN</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="admin_support_title">Tech Support</string>
+    <string name="admin_mdm_active">MDM: Device Owner active</string>
+    <string name="admin_mdm_inactive">MDM: Device Owner inactive</string>
+    <string name="admin_sos_contacts_label">SOS Phones (comma separated)</string>
+    <string name="admin_new_pin_label">New Admin PIN (optional)</string>
+    <string name="admin_clock_24h">24-hour clock</string>
+    <string name="admin_strict_spam">Block unknown callers (strict)</string>
+    <string name="admin_open_settings">Open System Settings</string>
+    <string name="admin_save_lock">Save and Lock Kiosk</string>
+    <string name="admin_save_close">Save and Close</string>
+
+    <string name="unknown_caller_dismiss">DISMISS</string>
+    <string name="unknown_caller_default">Unknown number</string>
+
+    <string name="tts_dial_phone">Dial phone</string>
+    <string name="tts_favorites">Favorite contacts</string>
+    <string name="tts_whatsapp">WhatsApp</string>
+    <string name="tts_camera">Camera</string>
+    <string name="tts_torch_on">Flashlight on</string>
+    <string name="tts_torch_off">Flashlight off</string>
+    <string name="tts_torch_unavailable">Flashlight unavailable</string>
+    <string name="tts_sos_sending">Sending S O S alert</string>
+    <string name="tts_calling_contact">Calling %1$s</string>
+    <string name="tts_whatsapp_contact">Opening WhatsApp with %1$s</string>
+    <string name="tts_calling">Calling</string>
+    <string name="tts_back">Back</string>
+    <string name="tts_low_battery">Warning, low battery. Please connect the charger.</string>
+    <string name="tts_unknown_caller">Warning, unknown number. Caution.</string>
+
+    <string name="status_torch_unavailable">This device reports no flash available.</string>
+    <string name="status_torch_error">Could not toggle the flashlight.</string>
+    <string name="status_whatsapp_missing">WhatsApp is not installed on this device.</string>
+    <string name="status_app_unavailable">Application unavailable on this device.</string>
+
+    <string name="sos_no_contacts">Set at least one emergency contact in Admin Mode.</string>
+    <string name="sos_fetching_gps">Getting GPS location…</string>
+    <string name="sos_sms_with_location">SOS ALERT: I need help. My current location: https://maps.google.com/?q=%1$s,%2$s</string>
+    <string name="sos_sms_no_location">SOS ALERT: I need help. GPS location unavailable right now.</string>
+    <string name="sos_calling_primary">SOS SMS sent. Calling primary contact…</string>
+    <string name="low_battery_sms">LOW BATTERY NOTICE (%1$d%%): The phone is about to turn off. Please remind to plug in the charger.</string>
 </resources>

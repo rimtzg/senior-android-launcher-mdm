@@ -25,10 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rimtzg.seniorlauncher.R
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 
 /**
@@ -68,7 +70,7 @@ fun AdminPinDialog(
             containerColor = SeniorColors.CardDark,
             title = {
                 Text(
-                    text = "Modo Administrador",
+                    text = stringResource(R.string.admin_title),
                     color = SeniorColors.HighContrastYellow,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
@@ -84,7 +86,7 @@ fun AdminPinDialog(
                     )
                     if (pinError) {
                         Text(
-                            text = "PIN incorrecto",
+                            text = stringResource(R.string.admin_pin_error),
                             color = SeniorColors.WarningRed,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
@@ -144,7 +146,7 @@ fun AdminPinDialog(
             },
             confirmButton = {
                 OutlinedButton(onClick = onDismiss) {
-                    Text("Cancelar", color = SeniorColors.HighContrastWhite)
+                    Text(stringResource(R.string.btn_cancel), color = SeniorColors.HighContrastWhite)
                 }
             }
         )
@@ -154,7 +156,7 @@ fun AdminPinDialog(
             containerColor = SeniorColors.CardDark,
             title = {
                 Text(
-                    text = "Soporte Técnico",
+                    text = stringResource(R.string.admin_support_title),
                     color = SeniorColors.HighContrastYellow,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
@@ -163,7 +165,11 @@ fun AdminPinDialog(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = if (isDeviceOwner) "MDM: Device Owner activo" else "MDM: Sin Device Owner",
+                        text = if (isDeviceOwner) {
+                            stringResource(R.string.admin_mdm_active)
+                        } else {
+                            stringResource(R.string.admin_mdm_inactive)
+                        },
                         color = if (isDeviceOwner) SeniorColors.CallGreen else SeniorColors.TorchActiveAmber,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
@@ -172,7 +178,7 @@ fun AdminPinDialog(
                     OutlinedTextField(
                         value = contactsInput,
                         onValueChange = { contactsInput = it },
-                        label = { Text("Teléfonos SOS (separados por coma)") },
+                        label = { Text(stringResource(R.string.admin_sos_contacts_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         modifier = Modifier.fillMaxWidth()
@@ -181,7 +187,7 @@ fun AdminPinDialog(
                     OutlinedTextField(
                         value = newPinInput,
                         onValueChange = { if (it.length <= 6) newPinInput = it },
-                        label = { Text("Nuevo PIN Admin (opcional)") },
+                        label = { Text(stringResource(R.string.admin_new_pin_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         modifier = Modifier.fillMaxWidth()
@@ -196,7 +202,7 @@ fun AdminPinDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Reloj 24 horas",
+                            text = stringResource(R.string.admin_clock_24h),
                             color = SeniorColors.HighContrastWhite,
                             fontSize = 16.sp
                         )
@@ -212,7 +218,7 @@ fun AdminPinDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Bloquear desconocidos (estricto)",
+                            text = stringResource(R.string.admin_strict_spam),
                             color = SeniorColors.HighContrastWhite,
                             fontSize = 14.sp,
                             modifier = Modifier.weight(1f)
@@ -225,7 +231,7 @@ fun AdminPinDialog(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.FavoritesBlue)
                     ) {
-                        Text("Abrir Ajustes del Sistema", color = SeniorColors.HighContrastWhite)
+                        Text(stringResource(R.string.admin_open_settings), color = SeniorColors.HighContrastWhite)
                     }
 
                     Button(
@@ -242,7 +248,7 @@ fun AdminPinDialog(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.CallGreen)
                     ) {
-                        Text("Guardar y Bloquear Kiosco", color = SeniorColors.HighContrastWhite)
+                        Text(stringResource(R.string.admin_save_lock), color = SeniorColors.HighContrastWhite)
                     }
                 }
             },
@@ -256,7 +262,7 @@ fun AdminPinDialog(
                     )
                     onDismiss()
                 }) {
-                    Text("Guardar y Cerrar", color = SeniorColors.HighContrastWhite)
+                    Text(stringResource(R.string.admin_save_close), color = SeniorColors.HighContrastWhite)
                 }
             }
         )

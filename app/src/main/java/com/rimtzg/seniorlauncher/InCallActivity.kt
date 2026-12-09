@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,18 +127,18 @@ private fun InCallScreen(
     }
 
     val statusText = when (state.callState) {
-        Call.STATE_RINGING -> "Llamada entrante..."
-        Call.STATE_DIALING, Call.STATE_CONNECTING -> "Llamando..."
+        Call.STATE_RINGING -> stringResource(R.string.incall_status_ringing)
+        Call.STATE_DIALING, Call.STATE_CONNECTING -> stringResource(R.string.incall_status_dialing)
         Call.STATE_ACTIVE -> {
             val mins = elapsedSeconds / 60L
             val secs = elapsedSeconds % 60L
-            String.format("En llamada • %02d:%02d", mins, secs)
+            stringResource(R.string.incall_status_active, mins, secs)
         }
-        Call.STATE_DISCONNECTED -> "Llamada finalizada"
-        else -> "Conectando..."
+        Call.STATE_DISCONNECTED -> stringResource(R.string.incall_status_ended)
+        else -> stringResource(R.string.incall_status_connecting)
     }
 
-    val displayName = state.contactName ?: "Número desconocido"
+    val displayName = state.contactName ?: stringResource(R.string.incall_unknown_caller)
 
     Column(
         modifier = Modifier
@@ -166,7 +167,7 @@ private fun InCallScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "NÚMERO DESCONOCIDO — PRECAUCIÓN",
+                    text = stringResource(R.string.incall_unknown_banner),
                     color = SeniorColors.HighContrastWhite,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -225,13 +226,13 @@ private fun InCallScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Call,
-                        contentDescription = "Contestar",
+                        contentDescription = stringResource(R.string.btn_answer),
                         tint = SeniorColors.HighContrastWhite,
                         modifier = Modifier.size(40.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "CONTESTAR",
+                        text = stringResource(R.string.btn_answer),
                         color = SeniorColors.HighContrastWhite,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -258,13 +259,17 @@ private fun InCallScreen(
                         } else {
                             Icons.Filled.VolumeOff
                         },
-                        contentDescription = "Altavoz",
+                        contentDescription = stringResource(R.string.btn_speaker_on),
                         tint = if (state.isSpeakerOn) SeniorColors.PureBlack else SeniorColors.HighContrastWhite,
                         modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = if (state.isSpeakerOn) "ALTAVOZ ON" else "ALTAVOZ OFF",
+                        text = if (state.isSpeakerOn) {
+                            stringResource(R.string.btn_speaker_on)
+                        } else {
+                            stringResource(R.string.btn_speaker_off)
+                        },
                         color = if (state.isSpeakerOn) SeniorColors.PureBlack else SeniorColors.HighContrastWhite,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -282,13 +287,13 @@ private fun InCallScreen(
             ) {
                 Icon(
                     imageVector = Icons.Filled.CallEnd,
-                    contentDescription = "Colgar",
+                    contentDescription = stringResource(R.string.btn_hangup),
                     tint = SeniorColors.HighContrastWhite,
                     modifier = Modifier.size(40.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "COLGAR",
+                    text = stringResource(R.string.btn_hangup),
                     color = SeniorColors.HighContrastWhite,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold

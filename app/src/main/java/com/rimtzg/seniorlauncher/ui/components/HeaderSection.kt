@@ -31,10 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rimtzg.seniorlauncher.R
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -87,15 +89,15 @@ fun HeaderSection(
         }
     }
 
-    val localeEs = remember { Locale("es", "MX") }
+    val locale = remember { Locale.getDefault() }
     val timePattern = if (use24HourClock) "HH:mm" else "h:mm a"
-    val timeText = remember(now, timePattern) {
-        SimpleDateFormat(timePattern, localeEs).format(now).uppercase(localeEs)
+    val timeText = remember(now, timePattern, locale) {
+        SimpleDateFormat(timePattern, locale).format(now).uppercase(locale)
     }
-    val dayText = remember(now) {
-        SimpleDateFormat("EEEE d MMM", localeEs)
+    val dayText = remember(now, locale) {
+        SimpleDateFormat("EEEE d MMM", locale)
             .format(now)
-            .replaceFirstChar { it.titlecase(localeEs) }
+            .replaceFirstChar { it.titlecase(locale) }
     }
 
     val batteryIcon = when {
@@ -157,7 +159,7 @@ fun HeaderSection(
                     ) {
                         Icon(
                             imageVector = batteryIcon,
-                            contentDescription = "Batería",
+                            contentDescription = stringResource(R.string.cd_battery),
                             tint = batteryColor,
                             modifier = Modifier.size(42.dp)
                         )

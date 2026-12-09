@@ -56,11 +56,18 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rimtzg.seniorlauncher.ui.components.AdminPinDialog
+import com.rimtzg.seniorlauncher.ui.screens.DialerScreen
 import com.rimtzg.seniorlauncher.ui.screens.FavoriteContactsScreen
 import com.rimtzg.seniorlauncher.ui.screens.LauncherHomeScreen
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import com.rimtzg.seniorlauncher.ui.theme.SeniorLauncherTheme
 import java.util.Locale
+
+private enum class LauncherScreen {
+    HOME,
+    FAVORITES,
+    DIALER
+}
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
@@ -78,7 +85,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var strictSpamBlocking by mutableStateOf(false)
     private var unknownCallerAlertNumber by mutableStateOf<String?>(null)
     private var isTorchOn by mutableStateOf(false)
-    private var showFavorites by mutableStateOf(false)
+    private var currentScreen by mutableStateOf(LauncherScreen.HOME)
+    private var dialerNumber by mutableStateOf("")
     private var favoriteContacts by mutableStateOf<List<FavoriteContact>>(emptyList())
     private var showAdminDialog by mutableStateOf(false)
     private var statusMessage by mutableStateOf<String?>(null)
@@ -94,10 +102,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         tts = TextToSpeech(this, this)
         registerSystemReceivers()
+        handleDialIntent(intent)
 
         onBackPressedDispatcher.addCallback(this) {
-            if (showFavorites) {
-                showFavorites = false
+            if (currentScreen != LauncherScreen.HOME) {
+                currentScreen = LauncherScreen.HOME
             }
             // En la pantalla principal del launcher se ignora el botón Atrás
         }
@@ -109,63 +118,85 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         setContent {
             SeniorLauncherTheme {
-                if (showFavorites) {
-                    FavoriteContactsScreen(
-                        contacts = favoriteContacts,
-                        onCallContact = { contact ->
-                            announceAndVibrate("Llamando a ${contact.name}")
-                            callPhoneNumber(contact.phoneNumber)
-                        },
-                        onWhatsAppContact = { contact ->
-                            announceAndVibrate("Abriendo WhatsApp con ${contact.name}")
-                            openWhatsAppChat(contact.phoneNumber)
-                        },
-                        onBack = {
-                            announceAndVibrate("Volver")
-                            showFavorites = false
-                        }
-                    )
-                } else {
-                    LauncherHomeScreen(
-                        batteryPercent = batteryPercent,
-                        isCharging = isCharging,
-                        use24HourClock = use24HourClock,
-                        isTorchOn = isTorchOn,
-                        statusMessage = statusMessage,
-                        onCallClick = {
-                            announceAndVibrate("Llamar")
-                            launchSafely(Intent(Intent.ACTION_DIAL))
-                        },
-                        onFavoritesClick = {
-                            announceAndVibrate("Contactos favoritos")
-                            favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
-                            showFavorites = true
-                        },
-                        onWhatsAppClick = {
-                            announceAndVibrate("WhatsApp")
-                            openWhatsApp()
-                        },
-                        onCameraClick = {
-                            announceAndVibrate("Cámara")
-                            launchSafely(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
-                        },
-                        onTorchClick = {
-                            toggleTorch()
-                        },
-                        onSosHoldTick = { progress ->
-                            vibrateMs((30 + (progress * 70)).toLong())
-                        },
-                        onSosTriggered = {
-                            announceAndVibrate("Enviando alerta S O S", durationMs = 250L)
-                            SosManager.triggerSos(this) { status ->
-                                statusMessage = status
+                when (currentScreen) {
+                    LauncherScreen.FAVORITES -> {
+                        FavoriteContactsScreen(
+                            contacts = favoriteContacts,
+                            onCallContact = { contact ->
+                                announceAndVibrate("Llamando a ${contact.name}")
+                                callPhoneNumber(contact.phoneNumber)
+                            },
+                            onWhatsAppContact = { contact ->
+                                announceAndVibrate("Abriendo WhatsApp con ${contact.name}")
+                                openWhatsAppChat(contact.phoneNumber)
+                            },
+                            onBack = {
+                                announceAndVibrate("Volver")
+                                currentScreen = LauncherScreen.HOME
                             }
-                        },
-                        onAdminTrigger = {
-                            vibrateMs(120L)
-                            showAdminDialog = true
-                        }
-                    )
+                        )
+                    }
+
+                    LauncherScreen.DIALER -> {
+                        DialerScreen(
+                            phoneNumber = dialerNumber,
+                            onPhoneNumberChange = { dialerNumber = it },
+                            onDigitPressed = { digit ->
+                                announceAndVibrate(digit, durationMs = 40L)
+                            },
+                            onCallNumber = { number ->
+                                announceAndVibrate("Llamando")
+                                callPhoneNumber(number)
+                            },
+                            onBack = {
+                                announceAndVibrate("Volver")
+                                currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.HOME -> {
+                        LauncherHomeScreen(
+                            batteryPercent = batteryPercent,
+                            isCharging = isCharging,
+                            use24HourClock = use24HourClock,
+                            isTorchOn = isTorchOn,
+                            statusMessage = statusMessage,
+                            onCallClick = {
+                                announceAndVibrate("Marcar teléfono")
+                                currentScreen = LauncherScreen.DIALER
+                            },
+                            onFavoritesClick = {
+                                announceAndVibrate("Contactos favoritos")
+                                favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
+                                currentScreen = LauncherScreen.FAVORITES
+                            },
+                            onWhatsAppClick = {
+                                announceAndVibrate("WhatsApp")
+                                openWhatsApp()
+                            },
+                            onCameraClick = {
+                                announceAndVibrate("Cámara")
+                                launchSafely(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                            },
+                            onTorchClick = {
+                                toggleTorch()
+                            },
+                            onSosHoldTick = { progress ->
+                                vibrateMs((30 + (progress * 70)).toLong())
+                            },
+                            onSosTriggered = {
+                                announceAndVibrate("Enviando alerta S O S", durationMs = 250L)
+                                SosManager.triggerSos(this) { status ->
+                                    statusMessage = status
+                                }
+                            },
+                            onAdminTrigger = {
+                                vibrateMs(120L)
+                                showAdminDialog = true
+                            }
+                        )
+                    }
                 }
 
                 if (showAdminDialog) {
@@ -264,6 +295,25 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }
         }
         setStatusBarVisibility(true)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDialIntent(intent)
+    }
+
+    private fun handleDialIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action == Intent.ACTION_DIAL || action == Intent.ACTION_VIEW) {
+            val data = intent.data
+            if (data != null && data.scheme == "tel") {
+                dialerNumber = data.schemeSpecificPart.orEmpty()
+                currentScreen = LauncherScreen.DIALER
+            } else if (action == Intent.ACTION_DIAL) {
+                currentScreen = LauncherScreen.DIALER
+            }
+        }
     }
 
     override fun onResume() {

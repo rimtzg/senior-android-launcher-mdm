@@ -1,0 +1,208 @@
+package com.rimtzg.seniorlauncher.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
+
+/**
+ * Marcador telefónico simplificado con teclado numérico gigante para pantalla de 4.0".
+ */
+@Composable
+fun DialerScreen(
+    phoneNumber: String,
+    onPhoneNumberChange: (String) -> Unit,
+    onDigitPressed: (String) -> Unit,
+    onCallNumber: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    val keypadRows = listOf(
+        listOf("1", "2", "3"),
+        listOf("4", "5", "6"),
+        listOf("7", "8", "9"),
+        listOf("*", "0", "#")
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SeniorColors.PureBlack)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(
+            onClick = onBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = SeniorColors.FavoritesBlue)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Volver",
+                tint = SeniorColors.HighContrastWhite,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "VOLVER",
+                color = SeniorColors.HighContrastWhite,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+
+        // Visor del número + botón grande de Borrar (toque borra 1 dígito, mantener borra todo)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(SeniorColors.CardDark)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = phoneNumber.ifEmpty { "Escribe número..." },
+                color = if (phoneNumber.isEmpty()) Color.Gray else SeniorColors.HighContrastYellow,
+                fontSize = if (phoneNumber.isEmpty()) 20.sp else 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(width = 68.dp, height = 52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF2B2B2B))
+                    .pointerInput(phoneNumber) {
+                        detectTapGestures(
+                            onTap = {
+                                if (phoneNumber.isNotEmpty()) {
+                                    onPhoneNumberChange(phoneNumber.dropLast(1))
+                                }
+                            },
+                            onLongPress = {
+                                onPhoneNumberChange("")
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Backspace,
+                    contentDescription = "Borrar",
+                    tint = SeniorColors.HighContrastWhite,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+
+        // Cuadrícula numérica gigante 3x4
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            keypadRows.forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    row.forEach { digit ->
+                        Button(
+                            onClick = {
+                                if (phoneNumber.length < 18) {
+                                    onPhoneNumberChange(phoneNumber + digit)
+                                    onDigitPressed(digit)
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF232323))
+                        ) {
+                            Text(
+                                text = digit,
+                                color = SeniorColors.HighContrastWhite,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Button(
+            onClick = {
+                if (phoneNumber.isNotBlank()) {
+                    onCallNumber(phoneNumber)
+                }
+            },
+            enabled = phoneNumber.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(66.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = SeniorColors.CallGreen,
+                disabledContainerColor = Color(0xFF1E3A26)
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Call,
+                contentDescription = "Llamar",
+                tint = SeniorColors.HighContrastWhite,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = "LLAMAR",
+                color = SeniorColors.HighContrastWhite,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+    }
+}

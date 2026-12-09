@@ -38,6 +38,7 @@ import android.telephony.PhoneStateListener
 import android.telephony.SignalStrength
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
@@ -81,13 +82,17 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rimtzg.seniorlauncher.ui.components.AdminPinDialog
 import com.rimtzg.seniorlauncher.ui.screens.AddContactScreen
+import com.rimtzg.seniorlauncher.ui.screens.AlarmsScreen
 import com.rimtzg.seniorlauncher.ui.screens.CalculatorScreen
 import com.rimtzg.seniorlauncher.ui.screens.CallHistoryScreen
 import com.rimtzg.seniorlauncher.ui.screens.ContactDetailScreen
 import com.rimtzg.seniorlauncher.ui.screens.DialerScreen
 import com.rimtzg.seniorlauncher.ui.screens.FavoriteContactsScreen
 import com.rimtzg.seniorlauncher.ui.screens.LauncherHomeScreen
+import com.rimtzg.seniorlauncher.ui.screens.MessagesScreen
 import com.rimtzg.seniorlauncher.ui.screens.PhotosScreen
+import com.rimtzg.seniorlauncher.ui.screens.TasksScreen
+import com.rimtzg.seniorlauncher.ui.screens.TimerScreen
 import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import com.rimtzg.seniorlauncher.ui.theme.SeniorLauncherTheme
 import java.util.Locale
@@ -99,6 +104,10 @@ private enum class LauncherScreen {
     ADD_CONTACT,
     PHOTOS,
     CALCULATOR,
+    ALARMS,
+    TASKS,
+    TIMER,
+    MESSAGES,
     DIALER,
     CALL_HISTORY
 }
@@ -134,11 +143,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var ringerMode by mutableIntStateOf(AudioManager.RINGER_MODE_NORMAL)
     private var brightnessPercent by mutableIntStateOf(50)
     private var currentScreen by mutableStateOf(LauncherScreen.HOME)
+    private var timerEndMs by mutableStateOf(0L)
     private var dialerNumber by mutableStateOf("")
     private var favoriteContacts by mutableStateOf<List<FavoriteContact>>(emptyList())
     private var selectedContact by mutableStateOf<FavoriteContact?>(null)
     private var editingContact by mutableStateOf<FavoriteContact?>(null)
     private var devicePhotos by mutableStateOf<List<DevicePhoto>>(emptyList())
+    private var alarms by mutableStateOf<List<SeniorAlarm>>(emptyList())
+    private var tasks by mutableStateOf<List<SeniorTask>>(emptyList())
+    private var smsConversations by mutableStateOf<List<SmsConversation>>(emptyList())
     private var callHistory by mutableStateOf<List<CallHistoryEntry>>(emptyList())
     private var pendingContactAvatar by mutableStateOf<Bitmap?>(null)
 
@@ -158,7 +171,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
 
         prefs = SeniorPreferences(this)
-        use24HourClock = prefs.use24HourClock
+        use24HourClock = DateFormat.is24HourFormat(this)
         strictSpamBlocking = prefs.strictSpamBlocking
         ringerMode = prefs.desiredRingerMode
         isBluetoothOn = runCatching {
@@ -188,7 +201,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     dialerNumber = ""
                     currentScreen = LauncherScreen.HOME
                 }
-                LauncherScreen.FAVORITES, LauncherScreen.PHOTOS, LauncherScreen.CALCULATOR ->
+                LauncherScreen.FAVORITES, LauncherScreen.PHOTOS, LauncherScreen.CALCULATOR, LauncherScreen.ALARMS, LauncherScreen.TASKS, LauncherScreen.TIMER, LauncherScreen.MESSAGES ->
                     currentScreen = LauncherScreen.HOME
                 LauncherScreen.HOME -> Unit
             }
@@ -401,6 +414,103 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         )
                     }
 
+                    LauncherScreen.ALARMS -> {
+                        AlarmsScreen(
+                            alarms = alarms,
+                            onAddAlarm = { hour, minute, label ->
+                                alarms = AlarmRepository.addAlarm(this, hour, minute, label)
+                                announceAndVibrate(getString(R.string.tts_alarm_saved))
+                            },
+                            onUpdateAlarm = { id, hour, minute, label, enabled ->
+                                alarms = AlarmRepository.updateAlarm(
+                                    context = this,
+                                    alarmId = id,
+                                    hour = hour,
+                                    minute = minute,
+                                    label = label,
+                                    enabled = enabled
+                                )
+                                announceAndVibrate(getString(R.string.tts_alarm_saved))
+                            },
+                            onDeleteAlarm = { id ->
+                                alarms = AlarmRepository.deleteAlarm(this, id)
+                                announceAndVibrate(getString(R.string.tts_alarm_deleted))
+                            },
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onBack = {
+                                announceAndVibrate(getString(R.string.tts_back))
+                                currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.TASKS -> {
+                        TasksScreen(
+                            tasks = tasks,
+                            onAddTask = { title ->
+                                tasks = TaskRepository.addTask(this, title)
+                                announceAndVibrate(getString(R.string.tts_task_saved))
+                            },
+                            onUpdateTask = { id, title, done ->
+                                tasks = TaskRepository.updateTask(this, id, title, done)
+                                announceAndVibrate(getString(R.string.tts_task_saved))
+                            },
+                            onDeleteTask = { id ->
+                                tasks = TaskRepository.deleteTask(this, id)
+                                announceAndVibrate(getString(R.string.tts_task_deleted))
+                            },
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onBack = {
+                                announceAndVibrate(getString(R.string.tts_back))
+                                currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.MESSAGES -> {
+                        MessagesScreen(
+                            conversations = smsConversations,
+                            contacts = favoriteContacts,
+                            loadThread = { address -> MessagesRepository.loadThread(this, address) },
+                            resolveName = { address -> MessagesRepository.resolveName(this, address) },
+                            onSend = { address, body ->
+                                val ok = MessagesRepository.send(this, address, body)
+                                smsConversations = MessagesRepository.loadConversations(this)
+                                ok
+                            },
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onBack = {
+                                currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
+                    LauncherScreen.TIMER -> {
+                        TimerScreen(
+                            endTimeMs = timerEndMs,
+                            onStart = { minutes ->
+                                TimerRepository.start(this, minutes)
+                                timerEndMs = TimerRepository.getEndTime(this)
+                            },
+                            onCancel = {
+                                TimerRepository.cancel(this)
+                                timerEndMs = 0L
+                            },
+                            onAnnounce = { text ->
+                                announceAndVibrate(text, durationMs = 40L)
+                            },
+                            onBack = {
+                                currentScreen = LauncherScreen.HOME
+                            }
+                        )
+                    }
+
                     LauncherScreen.HOME -> {
                         LauncherHomeScreen(
                             batteryPercent = batteryPercent,
@@ -422,9 +532,11 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
                                 currentScreen = LauncherScreen.FAVORITES
                             },
-                            onWhatsAppClick = {
-                                announceAndVibrate(getString(R.string.tts_whatsapp))
-                                openWhatsApp()
+                            onMessagesClick = {
+                                announceAndVibrate(getString(R.string.tts_messages))
+                                smsConversations = MessagesRepository.loadConversations(this)
+                                favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
+                                currentScreen = LauncherScreen.MESSAGES
                             },
                             onCameraClick = {
                                 announceAndVibrate(getString(R.string.tts_camera))
@@ -438,6 +550,21 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             onCalculatorClick = {
                                 announceAndVibrate(getString(R.string.tts_calculator))
                                 currentScreen = LauncherScreen.CALCULATOR
+                            },
+                            onAlarmsClick = {
+                                announceAndVibrate(getString(R.string.tts_alarms))
+                                alarms = AlarmRepository.loadAlarms(this)
+                                currentScreen = LauncherScreen.ALARMS
+                            },
+                            onTasksClick = {
+                                announceAndVibrate(getString(R.string.tts_tasks))
+                                tasks = TaskRepository.loadTasks(this)
+                                currentScreen = LauncherScreen.TASKS
+                            },
+                            onTimerClick = {
+                                announceAndVibrate(getString(R.string.tts_timer))
+                                timerEndMs = TimerRepository.getEndTime(this)
+                                currentScreen = LauncherScreen.TIMER
                             },
                             onTorchClick = {
                                 toggleTorch()
@@ -639,6 +766,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onResume() {
         super.onResume()
+        use24HourClock = DateFormat.is24HourFormat(this)
         if (CallManager.activeCallState.value == null) {
             unknownCallerAlertNumber = null
             if (pendingTtsActions.isEmpty()) {

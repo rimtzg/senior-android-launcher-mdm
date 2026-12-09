@@ -9,17 +9,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.BrightnessHigh
@@ -29,11 +32,14 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Sos
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -82,10 +88,13 @@ fun LauncherHomeScreen(
     statusMessage: String?,
     onCallClick: () -> Unit,
     onFavoritesClick: () -> Unit,
-    onWhatsAppClick: () -> Unit,
+    onMessagesClick: () -> Unit,
     onCameraClick: () -> Unit,
     onPhotosClick: () -> Unit,
     onCalculatorClick: () -> Unit,
+    onAlarmsClick: () -> Unit,
+    onTasksClick: () -> Unit,
+    onTimerClick: () -> Unit,
     onTorchClick: () -> Unit,
     onBluetoothClick: () -> Unit,
     onVolumeClick: () -> Unit,
@@ -142,75 +151,111 @@ fun LauncherHomeScreen(
             onBrightnessClick = onBrightnessClick
         )
 
-        // Cuadrícula 2 columnas x 3 filas
-        Column(
+        // Cuadrícula desplazable de 2 columnas con iconos cuadrados
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .padding(8.dp),
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            item {
                 LauncherGridButton(
                     label = stringResource(R.string.btn_phone),
                     icon = Icons.Filled.Call,
                     backgroundColor = SeniorColors.CallGreen,
                     onClick = onCallClick,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                 )
+            }
+            item {
                 LauncherGridButton(
                     label = stringResource(R.string.btn_favorites),
                     icon = Icons.Filled.Contacts,
                     backgroundColor = SeniorColors.FavoritesBlue,
                     onClick = onFavoritesClick,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                 )
             }
-
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            item {
                 LauncherGridButton(
-                    label = stringResource(R.string.btn_whatsapp),
-                    icon = Icons.Filled.Chat,
+                    label = stringResource(R.string.btn_messages),
+                    icon = Icons.Filled.Sms,
                     backgroundColor = SeniorColors.WhatsAppTeal,
-                    onClick = onWhatsAppClick,
-                    modifier = Modifier.weight(1f)
+                    onClick = onMessagesClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                 )
+            }
+            item {
                 LauncherGridButton(
                     label = stringResource(R.string.btn_photos),
                     icon = Icons.Filled.PhotoLibrary,
                     backgroundColor = SeniorColors.CameraPurple,
                     onClick = onPhotosClick,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                 )
             }
-
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            item {
                 LauncherGridButton(
                     label = stringResource(R.string.btn_calculator),
                     icon = Icons.Filled.Calculate,
                     backgroundColor = SeniorColors.TorchAmber,
                     onClick = onCalculatorClick,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                 )
+            }
+            item {
+                LauncherGridButton(
+                    label = stringResource(R.string.btn_alarms),
+                    icon = Icons.Filled.Alarm,
+                    backgroundColor = Color(0xFF00695C),
+                    onClick = onAlarmsClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                )
+            }
+            item {
+                LauncherGridButton(
+                    label = stringResource(R.string.btn_tasks),
+                    icon = Icons.Filled.Checklist,
+                    backgroundColor = Color(0xFF283593),
+                    onClick = onTasksClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                )
+            }
+            item {
+                LauncherGridButton(
+                    label = stringResource(R.string.btn_timer),
+                    icon = Icons.Filled.Timer,
+                    backgroundColor = Color(0xFFAD1457),
+                    onClick = onTimerClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                )
+            }
+            item {
                 SosHoldButton(
                     onHoldTick = onSosHoldTick,
                     onSosTriggered = onSosTriggered,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
                 )
             }
         }
@@ -343,7 +388,7 @@ private fun LauncherGridButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = backgroundColor,
@@ -408,7 +453,6 @@ private fun SosHoldButton(
 
     Box(
         modifier = modifier
-            .fillMaxHeight()
             .clip(RoundedCornerShape(16.dp))
             .background(SeniorColors.SosRed)
             .pointerInput(Unit) {

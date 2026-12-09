@@ -1,6 +1,7 @@
 package com.rimtzg.seniorlauncher.ui.screens
 
 import android.provider.CallLog
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,8 +145,10 @@ private fun CallHistoryCard(
     }
 
     val locale = remember { Locale.getDefault() }
-    val dateText = remember(entry.dateMillis, locale) {
-        SimpleDateFormat("d MMM, h:mm a", locale).format(Date(entry.dateMillis))
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val datePattern = if (is24Hour) "d MMM, HH:mm" else "d MMM, h:mm a"
+    val dateText = remember(entry.dateMillis, locale, datePattern) {
+        SimpleDateFormat(datePattern, locale).format(Date(entry.dateMillis))
     }
 
     Card(

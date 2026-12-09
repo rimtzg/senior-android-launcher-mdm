@@ -6,6 +6,7 @@
 
     <string name="cd_battery">Battery</string>
     <string name="cd_signal">Signal</string>
+    <string name="cd_wifi">Wi-Fi</string>
     <string name="btn_call">Call</string>
     <string name="btn_favorites">Favorites</string>
     <string name="btn_whatsapp">WhatsApp</string>

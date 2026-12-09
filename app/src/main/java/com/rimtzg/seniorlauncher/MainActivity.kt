@@ -10,7 +10,13 @@ import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -87,11 +93,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var batteryPercent by mutableIntStateOf(100)
     private var isCharging by mutableStateOf(false)
     private var signalLevel by mutableIntStateOf(4)
+    private var wifiLevel by mutableIntStateOf(0)
     private var use24HourClock by mutableStateOf(false)
 
     private var telephonyCallback: Any? = null
     @Suppress("DEPRECATION")
     private var legacyPhoneStateListener: PhoneStateListener? = null
+    private var wifiCallback: ConnectivityManager.NetworkCallback? = null
     private var strictSpamBlocking by mutableStateOf(false)
     private var unknownCallerAlertNumber by mutableStateOf<String?>(null)
     private var isTorchOn by mutableStateOf(false)
@@ -113,6 +121,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         registerSystemReceivers()
         registerSignalListener()
+        registerWifiListener()
         handleDialIntent(intent)
 
         onBackPressedDispatcher.addCallback(this) {
@@ -175,6 +184,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             batteryPercent = batteryPercent,
                             isCharging = isCharging,
                             signalLevel = signalLevel,
+                            wifiLevel = wifiLevel,
                             use24HourClock = use24HourClock,
                             isTorchOn = isTorchOn,
                             statusMessage = statusMessage,
@@ -353,6 +363,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         runCatching { unregisterReceiver(batteryReceiver) }
         runCatching { unregisterReceiver(unknownCallerReceiver) }
         unregisterSignalListener()
+        unregisterWifiListener()
         tts?.stop()
         tts?.shutdown()
     }
@@ -488,6 +499,75 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 @Suppress("DEPRECATION")
                 legacyPhoneStateListener?.let { tm.listen(it, PhoneStateListener.LISTEN_NONE) }
             }
+        }
+    }
+
+    private fun registerWifiListener() {
+        runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            updateInitialWifiLevel(cm)
+
+            val request = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .build()
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    val caps = cm.getNetworkCapabilities(network)
+                    wifiLevel = extractWifiLevel(caps)
+                }
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities
+                ) {
+                    wifiLevel = extractWifiLevel(networkCapabilities)
+                }
+
+                override fun onLost(network: Network) {
+                    wifiLevel = 0
+                }
+            }
+            wifiCallback = callback
+            cm.registerNetworkCallback(request, callback)
+        }.onFailure {
+            Log.w(TAG, "No se pudo registrar listener de Wi-Fi", it)
+        }
+    }
+
+    private fun unregisterWifiListener() {
+        runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            wifiCallback?.let { cm.unregisterNetworkCallback(it) }
+        }
+    }
+
+    private fun updateInitialWifiLevel(cm: ConnectivityManager) {
+        val active = cm.activeNetwork
+        val caps = active?.let { cm.getNetworkCapabilities(it) }
+        wifiLevel = if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            extractWifiLevel(caps)
+        } else {
+            0
+        }
+    }
+
+    private fun extractWifiLevel(caps: NetworkCapabilities?): Int {
+        if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return 0
+        val rssi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (caps.transportInfo as? WifiInfo)?.rssi
+        } else {
+            null
+        } ?: run {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            @Suppress("DEPRECATION")
+            wm.connectionInfo?.rssi
+        } ?: -65
+
+        return when {
+            rssi >= -60 -> 4
+            rssi >= -70 -> 3
+            rssi >= -80 -> 2
+            else -> 1
         }
     }
 

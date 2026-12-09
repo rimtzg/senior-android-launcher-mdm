@@ -61,6 +61,7 @@ fun LauncherHomeScreen(
     batteryPercent: Int,
     isCharging: Boolean,
     signalLevel: Int,
+    wifiLevel: Int,
     use24HourClock: Boolean,
     isTorchOn: Boolean,
     statusMessage: String?,
@@ -84,6 +85,7 @@ fun LauncherHomeScreen(
             batteryPercent = batteryPercent,
             isCharging = isCharging,
             signalLevel = signalLevel,
+            wifiLevel = wifiLevel,
             use24HourClock = use24HourClock,
             onAdminTrigger = onAdminTrigger,
             modifier = Modifier.fillMaxWidth()

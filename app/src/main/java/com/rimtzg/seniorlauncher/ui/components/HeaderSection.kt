@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.SignalCellularOff
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -57,6 +59,7 @@ fun HeaderSection(
     batteryPercent: Int,
     isCharging: Boolean,
     signalLevel: Int,
+    wifiLevel: Int,
     use24HourClock: Boolean,
     onAdminTrigger: () -> Unit,
     modifier: Modifier = Modifier
@@ -141,62 +144,83 @@ fun HeaderSection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = timeText,
-                        color = SeniorColors.HighContrastWhite,
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF1A1A1A))
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        SignalBarsIndicator(level = signalLevel)
+                        Text(
+                            text = timeText,
+                            color = SeniorColors.HighContrastWhite,
+                            fontSize = 36.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Clip
+                        )
+                        Text(
+                            text = dayText,
+                            color = SeniorColors.HighContrastYellow,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF1A1A1A))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = batteryIcon,
-                            contentDescription = stringResource(R.string.cd_battery),
-                            tint = batteryColor,
-                            modifier = Modifier.size(42.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "$batteryPercent%",
-                            color = batteryColor,
-                            fontSize = 33.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFF1A1A1A))
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = batteryIcon,
+                                contentDescription = stringResource(R.string.cd_battery),
+                                tint = batteryColor,
+                                modifier = Modifier.size(42.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "$batteryPercent%",
+                                color = batteryColor,
+                                fontSize = 33.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF1A1A1A))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SignalBarsIndicator(level = signalLevel)
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF1A1A1A))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                WifiSignalIndicator(level = wifiLevel)
+                            }
+                        }
                     }
                 }
-
-                Text(
-                    text = dayText,
-                    color = SeniorColors.HighContrastYellow,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
 
                 if (isHoldingClock && adminHoldProgress > 0.05f) {
                     LinearProgressIndicator(
@@ -215,23 +239,19 @@ fun HeaderSection(
 
 @Composable
 private fun SignalBarsIndicator(level: Int) {
-    if (level < 0) {
+    if (level <= 0) {
         Icon(
             imageVector = Icons.Filled.SignalCellularOff,
             contentDescription = stringResource(R.string.cd_signal),
-            tint = SeniorColors.WarningRed,
-            modifier = Modifier.size(34.dp)
+            tint = Color(0xFF888888),
+            modifier = Modifier.size(28.dp)
         )
         return
     }
 
-    val activeColor = when {
-        level >= 3 -> SeniorColors.CallGreen
-        level == 2 -> SeniorColors.HighContrastYellow
-        else -> SeniorColors.WarningRed
-    }
+    val activeColor = signalColorForLevel(level)
     val inactiveColor = Color(0xFF3A3A3A)
-    val barHeights = listOf(10.dp, 16.dp, 22.dp, 28.dp)
+    val barHeights = listOf(10.dp, 15.dp, 21.dp, 26.dp)
 
     Row(
         verticalAlignment = Alignment.Bottom,
@@ -241,11 +261,37 @@ private fun SignalBarsIndicator(level: Int) {
             val isActive = level > index
             Box(
                 modifier = Modifier
-                    .width(6.dp)
+                    .width(5.dp)
                     .height(height)
                     .clip(RoundedCornerShape(2.dp))
                     .background(if (isActive) activeColor else inactiveColor)
             )
         }
     }
+}
+
+@Composable
+private fun WifiSignalIndicator(level: Int) {
+    if (level <= 0) {
+        Icon(
+            imageVector = Icons.Filled.WifiOff,
+            contentDescription = stringResource(R.string.cd_wifi),
+            tint = Color(0xFF888888),
+            modifier = Modifier.size(28.dp)
+        )
+    } else {
+        Icon(
+            imageVector = Icons.Filled.Wifi,
+            contentDescription = stringResource(R.string.cd_wifi),
+            tint = signalColorForLevel(level),
+            modifier = Modifier.size(28.dp)
+        )
+    }
+}
+
+private fun signalColorForLevel(level: Int): Color = when {
+    level >= 3 -> SeniorColors.CallGreen
+    level == 2 -> SeniorColors.HighContrastYellow
+    level == 1 -> SeniorColors.WarningRed
+    else -> Color(0xFF888888)
 }

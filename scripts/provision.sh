@@ -30,6 +30,8 @@ if [[ -f "$APK_PATH" ]]; then
   adb install -r -g "$APK_PATH"
   echo "==> Eximiendo al launcher de optimizaciones de batería (Doze)..."
   adb shell dumpsys deviceidle whitelist +"$PKG" || true
+  echo "==> Asignando rol de filtro de llamadas (CALL_SCREENING)..."
+  adb shell cmd role add-role-holder android.app.role.CALL_SCREENING "$PKG" || true
   echo "==> Asignando Device Owner (requiere dispositivo sin cuentas de Google)..."
   if ! adb shell dpm set-device-owner "$ADMIN_RECEIVER"; then
     echo "AVISO: No se pudo asignar Device Owner. Verifica que no haya cuentas de Google vinculadas o que el Device Owner no esté ya asignado." >&2

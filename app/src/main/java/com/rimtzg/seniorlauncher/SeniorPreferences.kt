@@ -26,6 +26,10 @@ class SeniorPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_USE_24H_CLOCK, false)
         set(value) = prefs.edit().putBoolean(KEY_USE_24H_CLOCK, value).apply()
 
+    var strictSpamBlocking: Boolean
+        get() = prefs.getBoolean(KEY_STRICT_SPAM_BLOCKING, false)
+        set(value) = prefs.edit().putBoolean(KEY_STRICT_SPAM_BLOCKING, value).apply()
+
     var lowBatterySmsSentThisCycle: Boolean
         get() = prefs.getBoolean(KEY_LOW_BATTERY_SMS_SENT, false)
         set(value) = prefs.edit().putBoolean(KEY_LOW_BATTERY_SMS_SENT, value).apply()
@@ -44,6 +48,7 @@ class SeniorPreferences(context: Context) {
         private const val KEY_ADMIN_PIN = "admin_pin"
         private const val KEY_EMERGENCY_CONTACTS = "emergency_contacts"
         private const val KEY_USE_24H_CLOCK = "use_24h_clock"
+        private const val KEY_STRICT_SPAM_BLOCKING = "strict_spam_blocking"
         private const val KEY_LOW_BATTERY_SMS_SENT = "low_battery_sms_sent"
         const val DEFAULT_PIN = "1234"
     }

@@ -74,9 +74,9 @@ adb shell settings put global setting.duraspeed.enabled 0
 ### Roadmap
 
 - [x] Architecture definition & AVD 4.0" test profile specification
-- [ ] Base Kotlin Launcher UI with high-contrast grid & TTS readout
-- [ ] `DeviceAdminReceiver` & `DevicePolicyManager` lockdown policies
-- [ ] Automated `scripts/provision.sh` with OEM package audit for UNIWA Phonemax Q9
+- [x] Base Kotlin Launcher UI with high-contrast grid & TTS readout
+- [x] `DeviceAdminReceiver` & `DevicePolicyManager` lockdown policies
+- [x] Automated `scripts/provision.sh` with OEM package audit for UNIWA Phonemax Q9
 - [ ] Real-world usability testing and UI/DPI refinement
 
 ---

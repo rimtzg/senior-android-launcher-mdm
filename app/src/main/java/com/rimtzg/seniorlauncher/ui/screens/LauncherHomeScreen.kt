@@ -74,13 +74,13 @@ fun LauncherHomeScreen(
             .fillMaxSize()
             .background(SeniorColors.PureBlack)
     ) {
-        // 25% superior: Cabecera informativa gigante
+        // Cabecera informativa gigante
         HeaderSection(
             batteryPercent = batteryPercent,
             isCharging = isCharging,
             use24HourClock = use24HourClock,
             onAdminTrigger = onAdminTrigger,
-            modifier = Modifier.weight(0.25f)
+            modifier = Modifier.fillMaxWidth()
         )
 
         if (!statusMessage.isNullOrBlank()) {
@@ -97,10 +97,10 @@ fun LauncherHomeScreen(
             )
         }
 
-        // 75% inferior: Cuadrícula 2 columnas x 3 filas
+        // Cuadrícula 2 columnas x 3 filas
         Column(
             modifier = Modifier
-                .weight(0.75f)
+                .weight(1f)
                 .fillMaxWidth()
                 .padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

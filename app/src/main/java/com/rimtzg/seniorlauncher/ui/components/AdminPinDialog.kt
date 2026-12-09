@@ -40,10 +40,16 @@ fun AdminPinDialog(
     expectedPin: String,
     initialEmergencyContacts: String,
     initialUse24hClock: Boolean,
+    initialStrictSpamBlocking: Boolean,
     isDeviceOwner: Boolean,
     onPinValidated: () -> Unit,
     onOpenSettings: () -> Unit,
-    onSaveConfig: (emergencyContacts: String, newPin: String?, use24hClock: Boolean) -> Unit,
+    onSaveConfig: (
+        emergencyContacts: String,
+        newPin: String?,
+        use24hClock: Boolean,
+        strictSpamBlocking: Boolean
+    ) -> Unit,
     onReenterKiosk: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -54,6 +60,7 @@ fun AdminPinDialog(
     var contactsInput by remember { mutableStateOf(initialEmergencyContacts) }
     var newPinInput by remember { mutableStateOf("") }
     var use24h by remember { mutableStateOf(initialUse24hClock) }
+    var strictSpam by remember { mutableStateOf(initialStrictSpamBlocking) }
 
     if (!isUnlocked) {
         AlertDialog(
@@ -196,6 +203,23 @@ fun AdminPinDialog(
                         Switch(checked = use24h, onCheckedChange = { use24h = it })
                     }
 
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF202020), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Bloquear desconocidos (estricto)",
+                            color = SeniorColors.HighContrastWhite,
+                            fontSize = 14.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(checked = strictSpam, onCheckedChange = { strictSpam = it })
+                    }
+
                     Button(
                         onClick = onOpenSettings,
                         modifier = Modifier.fillMaxWidth(),
@@ -209,7 +233,8 @@ fun AdminPinDialog(
                             onSaveConfig(
                                 contactsInput.trim(),
                                 newPinInput.trim().takeIf { it.isNotEmpty() },
-                                use24h
+                                use24h,
+                                strictSpam
                             )
                             onReenterKiosk()
                             onDismiss()
@@ -226,7 +251,8 @@ fun AdminPinDialog(
                     onSaveConfig(
                         contactsInput.trim(),
                         newPinInput.trim().takeIf { it.isNotEmpty() },
-                        use24h
+                        use24h,
+                        strictSpam
                     )
                     onDismiss()
                 }) {

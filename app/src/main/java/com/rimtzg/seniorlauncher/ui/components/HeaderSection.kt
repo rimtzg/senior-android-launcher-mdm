@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -114,8 +113,8 @@ fun HeaderSection(
         modifier = modifier
             .fillMaxWidth()
             .background(SeniorColors.PureBlack)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.Center
     ) {
         // Reloj gigante con detección de pulsación de 5 segundos para puerta trasera Admin
         Box(
@@ -192,32 +191,6 @@ fun HeaderSection(
                         trackColor = Color.DarkGray
                     )
                 }
-            }
-        }
-
-        if (batteryPercent < 20 && !isCharging) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SeniorColors.WarningRed)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Warning,
-                    contentDescription = null,
-                    tint = SeniorColors.HighContrastWhite,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "CONECTAR CARGADOR",
-                    color = SeniorColors.HighContrastWhite,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
             }
         }
     }

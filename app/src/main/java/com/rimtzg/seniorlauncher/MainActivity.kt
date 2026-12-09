@@ -24,17 +24,41 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.rimtzg.seniorlauncher.ui.components.AdminPinDialog
 import com.rimtzg.seniorlauncher.ui.screens.FavoriteContactsScreen
 import com.rimtzg.seniorlauncher.ui.screens.LauncherHomeScreen
+import com.rimtzg.seniorlauncher.ui.theme.SeniorColors
 import com.rimtzg.seniorlauncher.ui.theme.SeniorLauncherTheme
 import java.util.Locale
 
@@ -46,10 +70,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private lateinit var prefs: SeniorPreferences
     private lateinit var ringerReceiver: RingerProtectionReceiver
     private lateinit var batteryReceiver: BroadcastReceiver
+    private lateinit var unknownCallerReceiver: BroadcastReceiver
 
     private var batteryPercent by mutableIntStateOf(100)
     private var isCharging by mutableStateOf(false)
     private var use24HourClock by mutableStateOf(false)
+    private var strictSpamBlocking by mutableStateOf(false)
+    private var unknownCallerAlertNumber by mutableStateOf<String?>(null)
     private var isTorchOn by mutableStateOf(false)
     private var showFavorites by mutableStateOf(false)
     private var favoriteContacts by mutableStateOf<List<FavoriteContact>>(emptyList())
@@ -63,6 +90,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         prefs = SeniorPreferences(this)
         use24HourClock = prefs.use24HourClock
+        strictSpamBlocking = prefs.strictSpamBlocking
 
         tts = TextToSpeech(this, this)
         registerSystemReceivers()
@@ -145,6 +173,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         expectedPin = prefs.adminPin,
                         initialEmergencyContacts = prefs.emergencyContactsRaw,
                         initialUse24hClock = use24HourClock,
+                        initialStrictSpamBlocking = strictSpamBlocking,
                         isDeviceOwner = DeviceAdminReceiver.isDeviceOwner(this),
                         onPinValidated = {
                             adminBypassLockTask = true
@@ -155,13 +184,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         onOpenSettings = {
                             launchSafely(Intent(Settings.ACTION_SETTINGS))
                         },
-                        onSaveConfig = { contacts, newPin, use24h ->
+                        onSaveConfig = { contacts, newPin, use24h, strictSpam ->
                             prefs.emergencyContactsRaw = contacts
                             if (!newPin.isNullOrBlank()) {
                                 prefs.adminPin = newPin
                             }
                             prefs.use24HourClock = use24h
                             use24HourClock = use24h
+                            prefs.strictSpamBlocking = strictSpam
+                            strictSpamBlocking = strictSpam
                         },
                         onReenterKiosk = {
                             adminBypassLockTask = false
@@ -173,6 +204,62 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                             showAdminDialog = false
                         }
                     )
+                }
+
+                unknownCallerAlertNumber?.let { caller ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(SeniorColors.WarningRed)
+                            .padding(20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = "Alerta de número desconocido",
+                                tint = SeniorColors.HighContrastYellow,
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "NÚMERO DESCONOCIDO — PRECAUCIÓN",
+                                color = SeniorColors.HighContrastWhite,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = caller,
+                                color = SeniorColors.HighContrastYellow,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(28.dp))
+                            Button(
+                                onClick = { unknownCallerAlertNumber = null },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(64.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SeniorColors.PureBlack
+                                )
+                            ) {
+                                Text(
+                                    text = "CERRAR AVISO",
+                                    color = SeniorColors.HighContrastWhite,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -198,6 +285,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onDestroy()
         runCatching { unregisterReceiver(ringerReceiver) }
         runCatching { unregisterReceiver(batteryReceiver) }
+        runCatching { unregisterReceiver(unknownCallerReceiver) }
         tts?.stop()
         tts?.shutdown()
     }
@@ -256,6 +344,22 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             batteryReceiver,
             IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_EXPORTED
+        )
+
+        unknownCallerReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action != SpamCallScreeningService.ACTION_UNKNOWN_CALLER_ALERT) return
+                val caller = intent.getStringExtra(SpamCallScreeningService.EXTRA_PHONE_NUMBER)
+                    ?: "Número desconocido"
+                unknownCallerAlertNumber = caller
+                announceAndVibrate("Atención, número desconocido. Precaución.", 200L)
+            }
+        }
+        ContextCompat.registerReceiver(
+            this,
+            unknownCallerReceiver,
+            IntentFilter(SpamCallScreeningService.ACTION_UNKNOWN_CALLER_ALERT),
+            ContextCompat.RECEIVER_NOT_EXPORTED
         )
     }
 

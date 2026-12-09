@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var devicePhotos by mutableStateOf<List<DevicePhoto>>(emptyList())
     private var alarms by mutableStateOf<List<SeniorAlarm>>(emptyList())
     private var tasks by mutableStateOf<List<SeniorTask>>(emptyList())
+    private var messagesContact by mutableStateOf<FavoriteContact?>(null)
     private var smsConversations by mutableStateOf<List<SmsConversation>>(emptyList())
     private var callHistory by mutableStateOf<List<CallHistoryEntry>>(emptyList())
     private var pendingContactAvatar by mutableStateOf<Bitmap?>(null)
@@ -270,8 +271,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                     announceAndPlaceCall(contact.phoneNumber, contact.name)
                                 },
                                 onMessage = {
-                                    announceAndVibrate(getString(R.string.tts_message_contact, contact.name))
-                                    openMessageForContact(contact.phoneNumber)
+                                    announceAndVibrate(getString(R.string.msg_thread_title, contact.name))
+                                    smsConversations = MessagesRepository.loadConversations(this)
+                                    messagesContact = contact
+                                    currentScreen = LauncherScreen.MESSAGES
                                 },
                                 onEdit = {
                                     editingContact = contact
@@ -475,6 +478,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                         MessagesScreen(
                             conversations = smsConversations,
                             contacts = favoriteContacts,
+                            initialContact = messagesContact,
                             loadThread = { address -> MessagesRepository.loadThread(this, address) },
                             resolveName = { address -> MessagesRepository.resolveName(this, address) },
                             onSend = { address, body ->
@@ -536,6 +540,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                                 announceAndVibrate(getString(R.string.tts_messages))
                                 smsConversations = MessagesRepository.loadConversations(this)
                                 favoriteContacts = FavoriteContactsRepository.loadFavorites(this)
+                                messagesContact = null
                                 currentScreen = LauncherScreen.MESSAGES
                             },
                             onCameraClick = {

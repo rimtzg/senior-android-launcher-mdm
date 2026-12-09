@@ -66,13 +66,18 @@ private data class ThreadTarget(val address: String, val name: String, val isNew
 fun MessagesScreen(
     conversations: List<SmsConversation>,
     contacts: List<FavoriteContact>,
+    initialContact: FavoriteContact? = null,
     loadThread: (address: String) -> List<SmsMessage>,
     resolveName: (address: String) -> String?,
     onSend: (address: String, body: String) -> Boolean,
     onAnnounce: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    var target by remember { mutableStateOf<ThreadTarget?>(null) }
+    var target by remember {
+        mutableStateOf<ThreadTarget?>(
+            initialContact?.let { ThreadTarget(it.phoneNumber, it.name, false) }
+        )
+    }
     val backLabel = stringResource(R.string.btn_back)
 
     val current = target
